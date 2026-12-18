@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load anvil_tags %}
+{% block title %}{{ result.case.key }} in run #{{ result.run_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="crumbs"><a href="{% url 'run_list' %}">Runs</a> / <a href="{{ result.run.get_absolute_url }}">Run #{{ result.run_id }}</a> /</p>
+    <h1><code>{{ result.case.key }}</code> {{ result.case.title }}</h1>
+    <p>{% badge result.status result.get_status_display %} <span class="muted small">{{ result.duration_ms|ms }}{% if result.manual %} · recorded by hand{% endif %}{% if result.fingerprint %} · fingerprint <code>{{ result.fingerprint }}</code>{% endif %}</span></p></div>
+  <a class="btn btn-sm" href="{{ result.case.get_absolute_url }}">✏️ Edit case</a>
+</div>
+
+{% if result.message %}<div class="msg {% if result.status == 'blocked' %}msg-warning{% else %}msg-error{% endif %}"><strong>{{ result.get_failure_kind_display }}:</strong> {{ result.message }}</div>{% endif %}
+
+<div class="grid-2 wide-left">
+  <section class="card">
+    <h2>👣 Steps</h2>
+    <table class="table steps-table">
+      <thead><tr><th>#</th><th>Step</th><th>Status</th><th>Time</th></tr></thead>
+      <tbody>{% for s in result.step_log %}
+        <tr class="step-row step-{{ s.status }}"><td>{{ s.index|add:1 }}</td><td>{{ s.description }}{% if s.detail %}<div class="error small">{{ s.detail }}</div>{% endif %}</td>
+          <td>{% badge s.status s.status %}</td><td class="small nowrap">{{ s.duration_ms|ms }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="muted">No step log (the case did not start).</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="small"><strong>Expected:</strong> {{ result.case.expected_result }}</p>
+    {% if result.screenshot %}<h3>📸 Screenshot at failure</h3>
+      <a href="{% url 'evidence' result.screenshot|cut:'evidence/' %}" target="_blank" rel="noopener"><img class="shot" src="{% url 'evidence' result.screenshot|cut:'evidence/' %}" alt="Screenshot of the page when {{ result.case.key }} failed"></a>{% endif %}
+  </section>
+  <aside>
+    <section class="card">
+      <h2>🧾 Evidence</h2>
+      <ul class="feed">
+        {% if result.trace %}<li>🎞️ <a href="{% url 'evidence' result.trace|cut:'evidence/' %}">Playwright trace (.zip)</a><br><span class="muted small">Open with <code>python -m playwright show-trace trace.zip</code></span></li>{% endif %}
+        {% if result.video %}<li>🎬 <a href="{% url 'evidence' result.video|cut:'evidence/' %}">Video</a></li>{% endif %}
+        <li>🖥️ <a href="{% url 'result_console' result.pk %}" target="_blank" rel="noopener">Browser console log</a></li>
+        {% if not result.trace and result.status != "passed" and result.case.data_requirements %}<li class="muted small">No trace: cases with secret data are not traced unless ANVIL_TRACE_WITH_SECRETS=true.</li>{% endif %}
+      </ul>
+    </section>
+    {% if result.status == "failed" or result.status == "error" %}
+    <section class="card">
+      <h2>🔎 Triage</h2>
+      <p class="small">Suggested cause: <strong>{{ result.get_suggested_cause_display|default:"—" }}</strong>{% if result.confirmed_cause %}<br>Confirmed: <strong>{{ result.get_confirmed_cause_display }}</strong> by {{ result.confirmed_by.username }}{% endif %}</p>
+      {% if can_edit %}<form method="post" action="{% url 'result_cause' result.pk %}" class="stack">{% csrf_token %}
+        <label for="cause">What is it really?</label>
+        <select id="cause" name="cause">{% for value, label in causes %}<option value="{{ value }}" {% if value == result.cause %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <button class="btn btn-sm">Confirm cause</button></form>{% endif %}
+      <h3>🐞 Bugs</h3>
+      {% for b in result.bugs.all %}<p><a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.get_tracker_display }} {{ b.external_id }}</a>{% if b.reused_existing %} <span class="muted small">(existing bug, same fingerprint)</span>{% else %} <span class="muted small">({{ b.attachments }} attachment{{ b.attachments|pluralize }})</span>{% endif %}</p>{% endfor %}
+      {% if result.can_file_bug and can_lead %}<div class="actions">
+        <form method="post" action="{% url 'result_file_bug' result.pk 'jira' %}">{% csrf_token %}<button class="btn btn-sm" {% if not cfg.jira_base_url %}disabled title="Set up Jira in Settings"{% endif %}>🎯 File in Jira</button></form>
+        <form method="post" action="{% url 'result_file_bug' result.pk 'ado' %}">{% csrf_token %}<button class="btn btn-sm" {% if not cfg.ado_org_url %}disabled title="Set up Azure DevOps in Settings"{% endif %}>🔷 File in Azure DevOps</button></form>
+      </div><p class="muted small">Duplicates are detected by fingerprint before anything is created.</p>
+      {% elif not result.can_file_bug %}<p class="muted small">Confirm the cause as <strong>Product bug</strong> to file it.</p>{% endif %}
+    </section>
+    {% endif %}
+    {% if result.status == "blocked" and can_edit %}
+    <section class="card">
+      <h2>✍️ Record a manual result</h2>
+      <form method="post" action="{% url 'result_manual' result.pk %}" class="form-grid">{% csrf_token %}
+        {% for field in manual_form %}{% include "partials/field.html" %}{% endfor %}
+        <button class="btn btn-sm">Save result</button></form>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

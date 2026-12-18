@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}No workspace{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>📁 You are not in a workspace yet</h1>
+  <p>Ask a workspace admin to add your username (<code>{{ user.username }}</code>) under <strong>Settings → Members</strong>.</p>
+  <p class="muted">Admins: run <code>python manage.py anvil_setup</code> to create the first workspace.</p>
+</div>
+{% endblock %}

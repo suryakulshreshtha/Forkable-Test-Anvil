@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static anvil_tags %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>📊 Dashboard</h1><p class="muted">{{ current_workspace.name }} · quality at a glance</p></div>
+  {% if can_edit %}<a class="btn btn-primary" href="{% url 'plan_new' %}">✨ New test plan</a>{% endif %}
+</div>
+
+{% if not plan_count %}
+<div class="card callout">
+  <h2>👋 Welcome! Try the demo in 3 minutes</h2>
+  <ol>
+    <li>Make sure the demo shop runs: <code>python scripts/dev.py --demo</code> (or <code>python -m demo_target</code>).</li>
+    <li>Click <strong>New test plan</strong>, title it "Demo shop", target URL <code>http://127.0.0.1:8765</code>.</li>
+    <li>Review the generated cases, approve them, add test data, and press <strong>Run</strong>.</li>
+  </ol>
+  <p class="muted">Full walkthrough: <code>docs/user-guide.md</code></p>
+</div>
+{% endif %}
+
+<div class="stats">
+  <div class="stat"><span class="stat-label">Test plans</span><span class="stat-value">{{ plan_count }}</span></div>
+  <div class="stat"><span class="stat-label">Test cases</span><span class="stat-value">{{ case_count }}</span>
+    <span class="stat-sub">{{ approved }} approved</span></div>
+  <div class="stat"><span class="stat-label">Need clarification</span><span class="stat-value">{{ status_counts|get_item:"Needs clarification" }}</span>
+    <span class="stat-sub">{{ status_counts|get_item:"Draft (needs review)" }} drafts to review</span></div>
+  <div class="stat"><span class="stat-label">Pass rate (approved cases)</span>
+    <span class="stat-value">{% if pass_rate is not None %}{{ pass_rate }}%{% else %}—{% endif %}</span>
+    <span class="stat-sub">latest result per case · blocked excluded</span></div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Current state of approved cases</h2>
+    <div class="chart-box"><canvas id="resultsChart" aria-label="Latest results of approved cases" role="img"></canvas></div>
+    <p class="muted small">Blocked cases (missing data or manual steps) are counted separately and never as failures.</p>
+  </section>
+  <section class="card">
+    <h2>Plans and cases created in {{ year }}</h2>
+    <div class="chart-box"><canvas id="monthlyChart" aria-label="Plans and cases created per month" role="img"></canvas></div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Recent runs</h2><a href="{% url 'run_list' %}">All runs →</a></div>
+    {% if recent_runs %}
+    <table class="table">
+      <thead><tr><th>Run</th><th>Plan</th><th>Status</th><th>Result</th></tr></thead>
+      <tbody>{% for run in recent_runs %}
+        <tr><td><a href="{{ run.get_absolute_url }}">#{{ run.pk }}</a></td><td>{{ run.plan.title }}</td>
+          <td>{% badge run.status run.get_status_display %}</td>
+          <td class="small">✅ {{ run.totals.passed|default:0 }} · ❌ {{ run.totals.failed|default:0 }} · ⛔ {{ run.totals.blocked|default:0 }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">No runs yet.</p>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Recent activity</h2><a href="{% url 'activity' %}">All activity →</a></div>
+    <ul class="feed">{% for entry in recent_activity %}
+      <li><span class="muted small">{{ entry.created_at|date:"M j, H:i" }}</span> {{ entry.message }}</li>
+    {% empty %}<li class="muted">Nothing yet.</li>{% endfor %}</ul>
+  </section>
+</div>
+{{ chart|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+<script src="{% static 'anvil/js/dashboard.js' %}" defer></script>{% endblock %}

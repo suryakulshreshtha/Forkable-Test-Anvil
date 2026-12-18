@@ -1,0 +1,12 @@
+{% load anvil_tags %}
+<table class="table">
+  <thead><tr><th class="w-key">ID</th><th>Failure</th><th>Plan / run</th><th>Priority</th><th>Cause</th>{% if show_bugs %}<th>Ticket</th>{% endif %}</tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td><code>{{ r.case.key }}</code></td>
+      <td><a href="{{ r.get_absolute_url }}">{{ r.case.title }}</a><div class="small muted">{{ r.message|truncatechars:140 }}</div></td>
+      <td class="small">{{ r.run.plan.title }} · <a href="{{ r.run.get_absolute_url }}">#{{ r.run_id }}</a></td>
+      <td class="small">{{ r.case.get_priority_display }}</td>
+      <td class="small">{% if r.confirmed_cause %}{{ r.get_confirmed_cause_display }}{% else %}<span class="muted">suggested: {{ r.get_suggested_cause_display|default:"—" }}</span>{% endif %}</td>
+      {% if show_bugs %}<td class="small">{% for b in r.bugs.all %}<a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.external_id }}</a> {% empty %}<a href="{{ r.get_absolute_url }}">File →</a>{% endfor %}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="6" class="muted">Nothing here.</td></tr>{% endfor %}</tbody>
+</table>

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>⚙️ Settings</h1><p class="muted">AI provider, Jira, Azure DevOps, safety rules and members for <strong>{{ current_workspace.name }}</strong></p></div></div>
+{% if not can_admin %}<div class="msg msg-info">You can view settings. Only workspace admins can change them.</div>{% endif %}
+
+<nav class="tabs" aria-label="Settings sections">
+  <a href="#ai">🤖 AI provider</a><a href="#jira">🎯 Jira</a><a href="#ado">🔷 Azure DevOps</a>
+  <a href="#execution">🛡️ Execution safety</a><a href="#members">👥 Members</a>
+</nav>
+
+
+<section class="card" id="ai">
+  <h2>🤖 AI provider</h2>
+  <p class="muted">Built-in rules work offline with no account. AI providers write richer cases from your requirements. Models from China-based companies are blocked by policy (see SUPPLY-CHAIN.md).</p>
+  <form method="post" class="form-grid">{% csrf_token %}<input type="hidden" name="section" value="ai">
+    {% for field in forms.ai %}{% include "partials/field.html" %}{% endfor %}
+    {% if can_admin %}<div class="actions"><button class="btn btn-primary">Save AI settings</button>
+      <button type="button" class="btn" hx-post="{% url 'test_connection' 'ai' %}" hx-target="#ai-test" hx-indicator="#ai-test">🔌 Test connection</button>
+      <span id="ai-test" class="test-result"></span></div>{% endif %}
+  </form>
+  {% include "core/partials/secrets.html" with group=secret_groups.ai %}
+</section>
+
+<section class="card" id="jira">
+  <h2>🎯 Jira Cloud</h2>
+  <p class="muted">Used to pull stories, push test cases and file bugs. Create an API token at <code>id.atlassian.com → Security → API tokens</code>.</p>
+  <form method="post" class="form-grid">{% csrf_token %}<input type="hidden" name="section" value="jira">
+    {% for field in forms.jira %}{% include "partials/field.html" %}{% endfor %}
+    {% if can_admin %}<div class="actions"><button class="btn btn-primary">Save Jira settings</button>
+      <button type="button" class="btn" hx-post="{% url 'test_connection' 'jira' %}" hx-target="#jira-test">🔌 Test connection</button>
+      <span id="jira-test" class="test-result"></span></div>{% endif %}
+  </form>
+  {% include "core/partials/secrets.html" with group=secret_groups.jira %}
+</section>
+
+<section class="card" id="ado">
+  <h2>🔷 Azure DevOps</h2>
+  <p class="muted">Needs a personal access token with <strong>Work Items (Read &amp; write)</strong> and, to add cases to suites, <strong>Test Management (Read &amp; write)</strong>.</p>
+  <form method="post" class="form-grid">{% csrf_token %}<input type="hidden" name="section" value="ado">
+    {% for field in forms.ado %}{% include "partials/field.html" %}{% endfor %}
+    {% if can_admin %}<div class="actions"><button class="btn btn-primary">Save Azure DevOps settings</button>
+      <button type="button" class="btn" hx-post="{% url 'test_connection' 'ado' %}" hx-target="#ado-test">🔌 Test connection</button>
+      <span id="ado-test" class="test-result"></span></div>{% endif %}
+  </form>
+  {% include "core/partials/secrets.html" with group=secret_groups.ado %}
+</section>
+
+<section class="card" id="execution">
+  <h2>🛡️ Execution safety</h2>
+  <p class="muted">A run may only open its plan's own host and the hosts listed here. Browser: <strong>{{ browser_channel }}</strong>, headless: <strong>{{ headless|yesno:"yes,no" }}</strong> (set in <code>.env</code>).</p>
+  <form method="post" class="form-grid">{% csrf_token %}<input type="hidden" name="section" value="execution">
+    {% for field in forms.execution %}{% include "partials/field.html" %}{% endfor %}
+    {% if can_admin %}<div class="actions"><button class="btn btn-primary">Save</button></div>{% endif %}
+  </form>
+</section>
+
+<section class="card" id="members">
+  <h2>👥 Members and roles</h2>
+  <table class="table">
+    <thead><tr><th>User</th><th>Role</th><th></th></tr></thead>
+    <tbody>{% for m in members %}<tr><td>{{ m.user.username }}</td><td>{{ m.get_role_display }}</td>
+      <td>{% if can_admin and m.user != user %}<form method="post" action="{% url 'remove_member' m.pk %}">{% csrf_token %}<button class="btn btn-sm btn-danger" data-confirm="Remove {{ m.user.username }} from this workspace?">Remove</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="3" class="muted">Only superusers so far.</td></tr>{% endfor %}</tbody>
+  </table>
+  {% if can_admin %}
+  <form method="post" action="{% url 'add_member' %}" class="inline-form">{% csrf_token %}
+    <label>Username {{ member_form.username }}</label><label>Role {{ member_form.role }}</label>
+    <button class="btn">Add or update</button>
+  </form>
+  <p class="muted small">Roles: <strong>Viewer</strong> reads · <strong>QA engineer</strong> creates plans, edits cases, runs tests · <strong>QA lead</strong> also approves cases, files bugs and pushes cases · <strong>Workspace admin</strong> also changes settings and members. New accounts are created at <a href="/admin/">/admin/</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}New test plan{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>✨ New test plan</h1>
+  <p class="muted">Generator: <strong>{{ current_workspace.config.get_ai_provider_display }}</strong>{% if current_workspace.config.ai_model %} · {{ current_workspace.config.ai_model }}{% endif %} — change it in <a href="{% url 'settings' %}#ai">Settings</a></p></div></div>
+<form method="post" enctype="multipart/form-data" class="card form-grid">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="msg msg-error">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <h2>1️⃣ What are we testing?</h2>
+  {% include "partials/field.html" with field=form.title %}
+  {% include "partials/field.html" with field=form.target_url %}
+  <h2>2️⃣ Requirements <span class="muted small">(any mix; all optional)</span></h2>
+  {% include "partials/field.html" with field=form.requirements_text %}
+  {% include "partials/field.html" with field=form.files %}
+  {% include "partials/field.html" with field=form.jira_refs %}
+  {% include "partials/field.html" with field=form.ado_refs %}
+  <h2>3️⃣ Guidance</h2>
+  {% include "partials/field.html" with field=form.instructions %}
+  {% include "partials/field.html" with field=form.ground_on_live_page %}
+  <div class="actions"><button class="btn btn-primary" type="submit">🚀 Create plan and generate cases</button>
+    <span class="muted small">Generation runs in the background worker. You can leave the page.</span></div>
+</form>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}<div class="card"><h1>🔍 Page not found</h1><p>It may have been deleted, or it belongs to another workspace.</p><p><a href="{% url 'dashboard' %}">Back to the dashboard</a></p></div>{% endblock %}
+{% block public %}<main class="login-wrap"><div class="card"><h1>🔍 Page not found</h1><p><a href="{% url 'login' %}">Sign in</a></p></div></main>{% endblock %}

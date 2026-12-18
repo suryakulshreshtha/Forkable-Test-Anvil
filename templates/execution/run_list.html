@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load anvil_tags %}
+{% block title %}Runs{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>▶️ Runs</h1><p class="muted">Every execution of a plan's approved cases</p></div></div>
+<div class="card">
+  <table class="table">
+    <thead><tr><th>Run</th><th>Plan</th><th>Status</th><th>✅</th><th>❌</th><th>⛔</th><th>⚠️</th><th>Started by</th><th>When</th></tr></thead>
+    <tbody>{% for run in runs %}
+      <tr><td><a href="{{ run.get_absolute_url }}">#{{ run.pk }}</a></td><td>{{ run.plan.title }}</td><td>{% badge run.status run.get_status_display %}</td>
+        <td>{{ run.totals.passed|default:0 }}</td><td>{{ run.totals.failed|default:0 }}</td><td>{{ run.totals.blocked|default:0 }}</td><td>{{ run.totals.error|default:0 }}</td>
+        <td>{{ run.created_by.username|default:"—" }}</td><td class="small nowrap">{{ run.created_at|date:"Y-m-d H:i" }}</td></tr>
+    {% empty %}<tr><td colspan="9" class="muted">No runs yet. Open a plan and press Run.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

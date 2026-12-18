@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load anvil_tags %}
+{% block title %}{{ case.key }} {{ case.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="crumbs"><a href="{% url 'plan_list' %}">Test plans</a> / <a href="{{ case.plan.get_absolute_url }}">{{ case.plan.title }}</a> /</p>
+    <h1><code>{{ case.key }}</code> {{ case.title }}</h1>
+    <p>{% badge case.status case.get_status_display %} <span class="muted small">origin: {{ case.origin }}{% if case.approved_by %} · approved by {{ case.approved_by.username }} {{ case.approved_at|date:"M j H:i" }}{% endif %}</span></p></div>
+  <div class="head-actions">
+    <a class="btn btn-sm" href="{% url 'case_script' case.pk %}" target="_blank" rel="noopener">🐍 View script</a>
+    {% if can_lead %}
+      {% if case.status != "approved" %}<form method="post" action="{% url 'case_set_status' case.pk 'approved' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-good" {% if case.lint_errors %}disabled title="Fix lint errors first"{% endif %}>✅ Approve</button></form>{% endif %}
+      {% if case.status != "rejected" %}<form method="post" action="{% url 'case_set_status' case.pk 'rejected' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-ghost">🚫 Reject</button></form>{% endif %}
+      {% if case.status == "rejected" or case.status == "approved" %}<form method="post" action="{% url 'case_set_status' case.pk 'draft' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-ghost">↩️ Back to draft</button></form>{% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% if case.status == "needs_clarification" %}<div class="msg msg-warning"><strong>❓ Needs clarification:</strong> {{ case.clarification_question }}</div>{% endif %}
+
+{% if case.lint %}
+<section class="card lint">
+  <h2>🧹 Quality checks</h2>
+  <ul>{% for issue in case.lint %}<li class="lint-{{ issue.severity }}"><code>{{ issue.code }}</code> {% if issue.step is not None %}<strong>Step {{ issue.step|add:1 }}:</strong> {% endif %}{{ issue.message }}</li>{% endfor %}</ul>
+  <p class="muted small">Errors block approval. Warnings are advice. Rule list: docs/test-case-format.md#quality-rules</p>
+</section>
+{% else %}<div class="msg msg-success">🧹 All quality checks pass.</div>{% endif %}
+
+<div class="grid-2 wide-left">
+  <form method="post" class="card form-grid" id="case-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="msg msg-error">{{ form.non_field_errors }}</div>{% endif %}
+    <fieldset {% if not can_edit_case %}disabled{% endif %}>
+      {% include "partials/field.html" with field=form.title %}
+      <div class="row-3">{% include "partials/field.html" with field=form.category %}{% include "partials/field.html" with field=form.test_type %}{% include "partials/field.html" with field=form.priority %}</div>
+      {% include "partials/field.html" with field=form.preconditions %}
+      {% include "partials/field.html" with field=form.expected_result %}
+      {% include "partials/field.html" with field=form.steps %}
+      {% include "partials/field.html" with field=form.data_requirements %}
+      {% include "partials/field.html" with field=form.requirement_refs %}
+      {% include "partials/field.html" with field=form.clarification_question %}
+    </fieldset>
+    {% if can_edit_case %}<div class="actions">
+      <button class="btn btn-primary" name="action" value="save">💾 Save</button>
+      {% if case.status == "needs_clarification" %}<button class="btn" name="action" value="save_clarified">💾 Save as clarified (draft)</button>{% endif %}
+      {% if can_lead %}<button class="btn btn-good" name="action" value="approve">✅ Save and approve</button>{% endif %}
+      <span class="muted small">Editing an approved case sends it back to review.</span>
+    </div>{% endif %}
+  </form>
+  <aside>
+    <section class="card">
+      <h2>👀 Steps in plain words</h2>
+      <ol class="steps">{% for s in steps_view %}<li class="step-{{ s.action }}">{{ s.text }}</li>{% empty %}<li class="muted">No steps.</li>{% endfor %}</ol>
+    </section>
+    <section class="card ref">
+      <h2>📖 Step format cheat sheet</h2>
+      <pre class="code small">{"action": "goto", "url": "/login"}
+{"action": "fill",
+ "target": {"by": "label", "value": "Email"},
+ "value": "{% templatetag openvariable %}data.email{% templatetag closevariable %}"}
+{"action": "click",
+ "target": {"by": "role", "role": "button",
+            "name": "Sign in"}}
+{"action": "assert", "check": "visible",
+ "target": {"by": "role", "role": "heading",
+            "name": "Products"}}
+{"action": "assert", "check": "status_equals",
+ "expected": 200}</pre>
+      <p class="small"><strong>Actions:</strong> {{ ref_actions|join:", " }}</p>
+      <p class="small"><strong>Checks:</strong> {{ ref_checks|join:", " }}</p>
+      <p class="small"><strong>Target by:</strong> {{ ref_targets|join:", " }} · <strong>Throttle:</strong> {{ ref_profiles|join:", " }}</p>
+      <p class="muted small">Full reference: docs/test-case-format.md</p>
+    </section>
+    {% if case.results.exists %}<section class="card"><h2>📜 Recent results</h2><ul class="feed">
+      {% for r in case.results.all|slice:":5" %}<li><a href="{{ r.get_absolute_url }}">Run #{{ r.run_id }}</a> {% badge r.status r.get_status_display %} <span class="muted small">{{ r.created_at|date:"M j H:i" }}</span></li>{% endfor %}
+    </ul></section>{% endif %}
+  </aside>
+</div>
+{% endblock %}

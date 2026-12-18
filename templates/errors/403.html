@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Not allowed{% endblock %}
+{% block content %}<div class="card"><h1>🔒 Not allowed</h1><p>{{ message|default:"Your role in this workspace does not allow this action." }}</p><p><a href="{% url 'dashboard' %}">Back to the dashboard</a></p></div>{% endblock %}
+{% block public %}<main class="login-wrap"><div class="card"><h1>🔒 Not allowed</h1><p><a href="{% url 'login' %}">Sign in</a></p></div></main>{% endblock %}

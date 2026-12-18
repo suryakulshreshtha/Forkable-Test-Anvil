@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load anvil_tags %}
+{% block title %}Bugs{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>🐞 Bugs</h1><p class="muted">Failed results move from review → confirmed product bug → filed in Jira or Azure DevOps</p></div></div>
+
+<section class="card">
+  <h2>🔎 To review <span class="muted small">({{ to_review|length }})</span></h2>
+  <p class="muted small">Confirm what each failure really is. Only confirmed product bugs can be filed, so test problems never become tickets.</p>
+  {% include "execution/partials/result_table.html" with rows=to_review %}
+</section>
+<section class="card">
+  <h2>🐞 Confirmed product bugs <span class="muted small">({{ confirmed|length }})</span></h2>
+  {% include "execution/partials/result_table.html" with rows=confirmed show_bugs=True %}
+</section>
+<details class="card"><summary><strong>Other failures</strong> <span class="muted small">({{ others|length }}) — test issues, environment, not a bug</span></summary>
+  {% include "execution/partials/result_table.html" with rows=others %}
+</details>
+{% endblock %}

@@ -1,0 +1,5 @@
+<div class="card callout" hx-get="{% url 'plan_status' plan.pk %}" hx-trigger="every 2s" hx-swap="outerHTML">
+  <h2><span class="spinner" aria-hidden="true"></span> Generating test cases…</h2>
+  <p>The worker is reading the requirements{% if plan.ground_on_live_page %} and opening <code>{{ plan.target_url }}</code>{% endif %}. This page refreshes by itself.</p>
+  {% if not worker_alive %}<p class="error">⚠️ No worker is running, so nothing will happen. Start it in a second terminal with <code>python manage.py anvil_worker</code>, or use <code>python scripts/dev.py</code>.</p>{% endif %}
+</div>

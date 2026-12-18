@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Knowledge base{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>📚 Knowledge base</h1><p class="muted">Glossaries, business rules and specs. The most relevant passages are added to AI prompts when plans are generated.</p></div></div>
+<div class="grid-2">
+  {% if can_edit %}<section class="card">
+    <h2>➕ Add a document</h2>
+    <form method="post" action="{% url 'knowledge_upload' %}" enctype="multipart/form-data" class="form-grid">{% csrf_token %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      <button class="btn btn-primary">Add and index</button></form>
+    <p class="muted small">Embeddings: <strong>{{ current_workspace.config.get_embedding_provider_display }}</strong> (change in Settings).</p>
+  </section>{% endif %}
+  <section class="card">
+    <h2>🔍 Try a search</h2>
+    <input type="search" name="q" placeholder="e.g. refund policy" aria-label="Search the knowledge base"
+           hx-get="{% url 'knowledge_search' %}" hx-trigger="keyup changed delay:400ms, search" hx-target="#kb-results">
+    <div id="kb-results" class="kb-results"><p class="muted small">Results show here as you type.</p></div>
+  </section>
+</div>
+<section class="card">
+  <h2>📄 Documents</h2>
+  <table class="table">
+    <thead><tr><th>Title</th><th>Source</th><th>Chunks</th><th>Index</th><th>Added</th><th></th></tr></thead>
+    <tbody>{% for d in documents %}
+      <tr><td>{{ d.title }}</td><td class="small">{{ d.source_name }}</td><td>{{ d.chunk_count }}</td>
+        <td class="small">{% if d.indexed %}<span class="badge badge-good">{{ d.embedding_model }}</span>{% else %}<span class="badge badge-info">⏳ indexing</span>{% endif %}</td>
+        <td class="small nowrap">{{ d.created_at|date:"Y-m-d" }}</td>
+        <td>{% if can_edit %}<form method="post" action="{% url 'knowledge_delete' d.pk %}">{% csrf_token %}<button class="btn btn-sm btn-ghost" data-confirm="Remove '{{ d.title }}'?">Remove</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="muted">No documents yet.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

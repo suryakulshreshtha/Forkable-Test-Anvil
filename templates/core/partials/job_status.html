@@ -1,0 +1,1 @@
+{% load anvil_tags %}{% badge job.status job.get_status_display %}{% if job.error %} <span class="error small">{{ job.error|truncatechars:200 }}</span>{% endif %}

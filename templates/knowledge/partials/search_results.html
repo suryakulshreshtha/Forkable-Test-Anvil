@@ -1,0 +1,4 @@
+{% if error %}<p class="error">{{ error }}</p>
+{% elif hits %}{% for hit in hits %}<article class="hit"><p class="small"><strong>{{ hit.title }}</strong> <span class="muted">score {{ hit.score }}</span></p><p class="small">{{ hit.text|truncatechars:400 }}</p></article>{% endfor %}
+{% elif query %}<p class="muted small">No matching passages for "{{ query }}".</p>
+{% else %}<p class="muted small">Results show here as you type.</p>{% endif %}

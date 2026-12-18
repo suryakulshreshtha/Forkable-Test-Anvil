@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load anvil_tags %}
+{% block title %}{{ plan.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="crumbs"><a href="{% url 'plan_list' %}">Test plans</a> /</p>
+    <h1>{{ plan.title }}</h1>
+    <p class="muted">🎯 <code>{{ plan.target_url }}</code> · {% badge plan.status plan.get_status_display %} · {{ plan.generator_label|default:"" }}</p></div>
+  <div class="head-actions">
+    {% if can_edit and counts.approved %}
+    <form method="post" action="{% url 'run_plan' plan.pk %}" class="inline-form">{% csrf_token %}
+      <label class="check small"><input type="checkbox" name="headed" value="1"> show browser</label>
+      <button class="btn btn-primary">▶️ Run {{ counts.approved }} approved</button></form>
+    {% endif %}
+    <a class="btn" href="{% url 'plan_export' plan.pk %}" title="Download approved cases as a pytest + Playwright file">⬇️ Export pytest</a>
+  </div>
+</div>
+
+{% if plan.status == "generating" %}{% include "planning/partials/plan_status.html" %}{% endif %}
+{% if plan.status == "failed" %}<div class="msg msg-error"><strong>Generation failed.</strong> {{ plan.generation_error|linebreaksbr }}</div>{% endif %}
+
+<div class="stats">
+  <div class="stat"><span class="stat-label">Cases</span><span class="stat-value">{{ case_total }}</span></div>
+  <div class="stat"><span class="stat-label">✅ Approved</span><span class="stat-value">{{ counts.approved }}</span></div>
+  <div class="stat"><span class="stat-label">📝 Drafts</span><span class="stat-value">{{ counts.draft }}</span><span class="stat-sub">{{ clean_drafts }} lint-clean</span></div>
+  <div class="stat"><span class="stat-label">❓ Need clarification</span><span class="stat-value">{{ counts.needs_clarification }}</span></div>
+</div>
+
+{% if plan.objective or plan.scope %}
+<details class="card"><summary><strong>📄 Plan details</strong> — objective, scope, approach, risks</summary>
+  <dl class="dl">
+    {% if plan.objective %}<dt>Objective</dt><dd>{{ plan.objective|linebreaksbr }}</dd>{% endif %}
+    {% if plan.scope %}<dt>In scope</dt><dd>{{ plan.scope|linebreaksbr }}</dd>{% endif %}
+    {% if plan.out_of_scope %}<dt>Out of scope</dt><dd>{{ plan.out_of_scope|linebreaksbr }}</dd>{% endif %}
+    {% if plan.approach %}<dt>Approach</dt><dd>{{ plan.approach|linebreaksbr }}</dd>{% endif %}
+    {% if plan.risks %}<dt>Risks</dt><dd>{{ plan.risks|linebreaksbr }}</dd>{% endif %}
+    {% if plan.instructions %}<dt>Instructions</dt><dd>{{ plan.instructions|linebreaksbr }}</dd>{% endif %}
+  </dl>
+  {% if sources %}<h3>Requirement sources</h3><ul>{% for s in sources %}<li>{{ s.get_kind_display }} {% if s.reference %}<code>{{ s.reference }}</code>{% endif %} {{ s.title }} <span class="muted small">({{ s.text|length }} characters)</span></li>{% endfor %}</ul>{% endif %}
+</details>
+{% endif %}
+
+<section class="card">
+  <div class="card-head"><h2>🧪 Test cases</h2>
+    <div class="head-actions">
+      {% if can_lead and clean_drafts %}<form method="post" action="{% url 'plan_approve_clean' plan.pk %}">{% csrf_token %}
+        <button class="btn btn-sm" data-confirm="Approve {{ clean_drafts }} draft case(s) that pass every lint rule? Read them first.">✅ Approve {{ clean_drafts }} lint-clean drafts</button></form>{% endif %}
+      {% if can_edit %}<a class="btn btn-sm" href="{% url 'case_new' plan.pk %}">➕ Add case</a>{% endif %}
+    </div></div>
+  {% for category, cases in groups.items %}
+  <h3 class="group-title">{{ category }} <span class="muted small">({{ cases|length }})</span></h3>
+  <table class="table cases">
+    <thead><tr><th class="w-key">ID</th><th>Title</th><th>Type</th><th>Status</th><th>Lint</th><th>Synced</th></tr></thead>
+    <tbody>{% for case in cases %}
+      <tr><td><a href="{{ case.get_absolute_url }}"><code>{{ case.key }}</code></a></td>
+        <td><a href="{{ case.get_absolute_url }}">{{ case.title }}</a>
+          {% if case.status == "needs_clarification" %}<div class="small warn-text">❓ {{ case.clarification_question|truncatechars:160 }}</div>{% endif %}</td>
+        <td class="small">{{ case.get_test_type_display }} · {{ case.get_priority_display }}</td>
+        <td>{% badge case.status case.get_status_display %}</td>
+        <td class="small">{% if case.lint_errors %}<span class="badge badge-bad">{{ case.lint_errors|length }} error{{ case.lint_errors|length|pluralize }}</span>{% elif case.lint_warnings %}<span class="badge badge-warn">{{ case.lint_warnings|length }} warning{{ case.lint_warnings|length|pluralize }}</span>{% else %}<span class="badge badge-good">clean</span>{% endif %}</td>
+        <td class="small">{% if case.external_refs.jira %}<a href="{{ case.external_refs.jira.url }}" target="_blank" rel="noopener">{{ case.external_refs.jira.key }}</a>{% endif %}
+          {% if case.external_refs.ado %}<a href="{{ case.external_refs.ado.url }}" target="_blank" rel="noopener">#{{ case.external_refs.ado.id }}</a>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% empty %}<p class="muted">No cases yet.</p>{% endfor %}
+</section>
+
+<section class="card" id="data">
+  <h2>🔑 Test data</h2>
+  <p class="muted">Values the cases need, such as a test account. Secret values are encrypted and never shown again. A case with missing data is <strong>Blocked</strong>, not failed.</p>
+  <table class="table">
+    <thead><tr><th>Key</th><th>Used for</th><th>Value</th>{% if can_edit %}<th>Set value</th>{% endif %}</tr></thead>
+    <tbody>{% for row in data_rows %}
+      <tr><td><code>{{ row.key }}</code>{% if row.secret %} 🔐{% endif %}</td><td class="small">{{ row.description }}</td>
+        <td>{% if row.item %}<span class="badge badge-good">{{ row.item.display_value|default:"(empty)" }}</span>{% else %}<span class="badge badge-warn">missing</span>{% endif %}</td>
+        {% if can_edit %}<td><form method="post" action="{% url 'plan_data' plan.pk %}" class="inline-form">{% csrf_token %}
+          <input type="hidden" name="key" value="{{ row.key }}">
+          <input type="{% if row.secret %}password{% else %}text{% endif %}" name="value" placeholder="{% if row.item %}leave blank to keep{% else %}value{% endif %}" autocomplete="off" aria-label="Value for {{ row.key }}">
+          <label class="check small"><input type="checkbox" name="secret" {% if row.secret %}checked{% endif %}> secret</label>
+          <button class="btn btn-sm">Save</button>
+          {% if row.item %}<button class="btn btn-sm btn-ghost" name="delete" value="1">Remove</button>{% endif %}</form></td>{% endif %}</tr>
+    {% empty %}<tr><td colspan="4" class="muted">No case needs test data.</td></tr>{% endfor %}</tbody>
+  </table>
+  {% if can_edit %}<form method="post" action="{% url 'plan_data' plan.pk %}" class="inline-form">{% csrf_token %}
+    <label>New key <input name="key" placeholder="e.g. coupon_code" required></label>
+    <label>Value <input name="value" type="password" autocomplete="off"></label>
+    <label class="check small"><input type="checkbox" name="secret"> secret</label><button class="btn btn-sm">Add</button></form>{% endif %}
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>▶️ Runs of this plan</h2>
+    <ul class="feed">{% for run in runs %}<li><a href="{{ run.get_absolute_url }}">Run #{{ run.pk }}</a> {% badge run.status run.get_status_display %}
+      <span class="small">✅ {{ run.totals.passed|default:0 }} ❌ {{ run.totals.failed|default:0 }} ⛔ {{ run.totals.blocked|default:0 }}</span>
+      <span class="muted small">{{ run.created_at|date:"M j H:i" }}</span></li>{% empty %}<li class="muted">Not run yet.</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <h2>🔄 Sync approved cases</h2>
+    <p class="muted small">Cases already pushed are skipped. Jira uses the issue type <strong>{{ cfg.jira_testcase_issue_type }}</strong>.</p>
+    {% if can_lead %}<div class="actions">
+      <form method="post" action="{% url 'plan_push' plan.pk 'jira' %}">{% csrf_token %}<button class="btn" {% if not cfg.jira_base_url %}disabled title="Set up Jira in Settings"{% endif %}>🎯 Push to Jira</button></form>
+      <form method="post" action="{% url 'plan_push' plan.pk 'ado' %}">{% csrf_token %}<button class="btn" {% if not cfg.ado_org_url %}disabled title="Set up Azure DevOps in Settings"{% endif %}>🔷 Push to Azure DevOps</button></form>
+    </div>
+    <form method="post" action="{% url 'plan_delete' plan.pk %}" class="danger-zone">{% csrf_token %}<button class="btn btn-sm btn-danger" data-confirm="Delete this plan, its cases, runs and evidence? This cannot be undone.">🗑️ Delete plan</button></form>
+    {% else %}<p class="muted small">QA leads can push cases.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% load anvil_tags %}
+<div id="run-progress" {% if live %}hx-get="{% url 'run_progress' run.pk %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Status</span><span class="stat-value small-value">{% badge run.status run.get_status_display %}</span>
+      {% if run.duration_seconds %}<span class="stat-sub">{{ run.duration_seconds|floatformat:1 }} s</span>{% endif %}</div>
+    <div class="stat"><span class="stat-label">✅ Passed</span><span class="stat-value">{{ run.totals.passed|default:0 }}</span></div>
+    <div class="stat"><span class="stat-label">❌ Failed</span><span class="stat-value">{{ run.totals.failed|default:0 }}</span></div>
+    <div class="stat"><span class="stat-label">⛔ Blocked / ⚠️ Error</span><span class="stat-value">{{ run.totals.blocked|default:0 }} / {{ run.totals.error|default:0 }}</span>
+      <span class="stat-sub">{% if pass_rate is not None %}pass rate {{ pass_rate }}% (blocked excluded){% endif %}</span></div>
+  </div>
+  {% if run.error %}<div class="msg msg-error"><strong>The run could not complete:</strong> {{ run.error }}</div>{% endif %}
+  {% if live and not worker_alive %}<div class="msg msg-warning">⚠️ No worker is running, so this run will wait. Start one with <code>python manage.py anvil_worker</code>.</div>{% endif %}
+  <div class="card">
+    <table class="table">
+      <thead><tr><th class="w-key">ID</th><th>Case</th><th>Result</th><th>Time</th><th>What happened</th><th>Cause</th></tr></thead>
+      <tbody>
+      {% for r in results %}
+        <tr><td><code>{{ r.case.key }}</code></td><td><a href="{{ r.get_absolute_url }}">{{ r.case.title }}</a></td>
+          <td>{% badge r.status r.get_status_display %}</td><td class="small nowrap">{{ r.duration_ms|ms }}</td>
+          <td class="small">{{ r.message|truncatechars:180 }}</td>
+          <td class="small">{% if r.status == "failed" or r.status == "error" %}{% if r.confirmed_cause %}<strong>{{ r.get_confirmed_cause_display }}</strong>{% elif r.suggested_cause %}<span class="muted">suggested: {{ r.get_suggested_cause_display }}</span>{% endif %}{% endif %}
+            {% for b in r.bugs.all %}<a href="{{ b.url }}" target="_blank" rel="noopener" class="badge badge-info">🐞 {{ b.external_id }}</a>{% endfor %}</td></tr>
+      {% endfor %}
+      {% for case in pending %}<tr class="pending"><td><code>{{ case.key }}</code></td><td>{{ case.title }}</td><td>{% badge "queued" "Waiting" %}</td><td></td><td></td><td></td></tr>{% endfor %}
+      {% if not results and not pending %}<tr><td colspan="6" class="muted">No results.</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>

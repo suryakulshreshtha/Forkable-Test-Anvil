@@ -1,0 +1,66 @@
+{% load static anvil_tags %}<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Forkable-Test-Anvil{% endblock %} · Anvil</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232d5bd7'/%3E%3Cpath d='M6 12h17c0 3-2 5-5 5h-1v4h4v3H11v-3h4v-4c-5 0-9-2-9-5z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'anvil/css/app.css' %}">
+  <script>try{var t=localStorage.getItem('anvil-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% if user.is_authenticated %}
+<div class="shell">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="{% url 'dashboard' %}">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--accent)"/><path d="M6 12h17c0 3-2 5-5 5h-1v4h4v3H11v-3h4v-4c-5 0-9-2-9-5z" fill="#fff"/></svg>
+      <span>Forkable<br>Test-Anvil</span>
+    </a>
+    {% with u=request.resolver_match.url_name %}
+    <nav>
+      <a href="{% url 'dashboard' %}" class="{% if u == 'dashboard' %}active{% endif %}">📊 Dashboard</a>
+      <a href="{% url 'plan_list' %}" class="{% if u == 'plan_list' or u == 'plan_detail' or u == 'case_edit' %}active{% endif %}">🗂️ Test plans</a>
+      <a href="{% url 'plan_new' %}" class="{% if u == 'plan_new' %}active{% endif %}">✨ New plan</a>
+      <a href="{% url 'run_list' %}" class="{% if u == 'run_list' or u == 'run_detail' or u == 'result_detail' %}active{% endif %}">▶️ Runs</a>
+      <a href="{% url 'bugs' %}" class="{% if u == 'bugs' %}active{% endif %}">🐞 Bugs</a>
+      <a href="{% url 'knowledge' %}" class="{% if u == 'knowledge' %}active{% endif %}">📚 Knowledge base</a>
+      <a href="{% url 'activity' %}" class="{% if u == 'activity' %}active{% endif %}">🕑 Activity</a>
+      <a href="{% url 'settings' %}" class="{% if u == 'settings' %}active{% endif %}">⚙️ Settings</a>
+    </nav>
+    {% endwith %}
+    <div class="sidebar-foot">v{{ anvil_version }}</div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      {% if all_workspaces %}
+      <form method="post" action="{% url 'switch_workspace' %}" class="ws-switch">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+        <label for="ws" class="sr-only">Workspace</label>
+        <select id="ws" name="workspace" onchange="this.form.submit()">
+          {% for ws in all_workspaces %}<option value="{{ ws.pk }}" {% if ws.pk == current_workspace.pk %}selected{% endif %}>📁 {{ ws.name }}</option>{% endfor %}
+        </select>
+        <noscript><button class="btn btn-sm">Switch</button></noscript>
+      </form>
+      {% endif %}
+      <div class="topbar-right">
+        {% if not worker_alive %}<span class="badge badge-warn" title="Start it with: python manage.py anvil_worker">⚠️ Worker not running</span>{% endif %}
+        <button type="button" class="btn btn-ghost btn-sm" data-theme-toggle aria-label="Switch light or dark mode">🌓</button>
+        <span class="who">👤 {{ user.username }}{% if workspace_role %} · <span class="muted">{{ workspace_role }}</span>{% endif %}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm">Sign out</button></form>
+      </div>
+    </header>
+    <main class="content" id="content">
+      {% if messages %}<div class="messages">{% for m in messages %}<div class="msg msg-{{ m.tags }}" role="status">{{ m }}</div>{% endfor %}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+  {% block public %}{% endblock %}
+{% endif %}
+<script src="{% static 'anvil/js/app.js' %}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

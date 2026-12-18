@@ -45,7 +45,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S", "N802"]
+"tests/*" = ["S", "N802", "E501"]  # E501: fixture text mirrors real long README/HTML lines
 "config/settings_test.py" = ["E402", "F403"]
 "anvil/ai/prompts.py" = ["E501"]      # prompt text reads better unwrapped
 "demo_target/server.py" = ["E501"]   # inline HTML/CSS of the demo page

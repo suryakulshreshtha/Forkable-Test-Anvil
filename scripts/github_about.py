@@ -227,11 +227,8 @@ def choose_bio(argument: str | None) -> str:
         return BIOS[argument]
     if argument:
         return argument.strip()
-    print("📝 Choose the bio (About description):")
-    for number, (name, text) in enumerate(BIOS.items(), start=1):
-        print(f"  {number}) {name}: {text}")
-    answer = input("Type 1 or 2 [1]: ").strip() or "1"
-    return list(BIOS.values())[int(answer) - 1] if answer in {"1", "2"} else BIOS["short"]
+    print('📝 No --bio given, using the short bio (pass --bio detailed or --bio "your text" to change it).')
+    return BIOS["short"]
 
 
 # --------------------------------------------------------------------- main

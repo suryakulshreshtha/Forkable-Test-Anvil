@@ -1,0 +1,64 @@
+# 🧰 Testing this project
+
+## ▶️ Run the tests
+
+First install the developer tools (once, with the virtual environment on):
+
+| 🍎 macOS | 🪟 Windows |
+|---|---|
+| `pip install -r requirements-dev.txt` | `pip install -r requirements-dev.txt` |
+| `python -m playwright install chromium` | `python -m playwright install chromium` |
+
+| Goal | Command |
+|---|---|
+| Everything (about a minute) | `python -m pytest` |
+| Only fast tests, no browser | `python -m pytest -m "not browser"` |
+| Only the real-browser gates | `python -m pytest -m browser` |
+| One file | `python -m pytest tests/test_linter_and_schema.py` |
+| One test, with output | `python -m pytest -k planted_bug -s` |
+| Stop at the first failure | `python -m pytest -x` |
+| Use installed Chrome instead of Playwright's Chromium | macOS: `ANVIL_BROWSER_CHANNEL=chrome python -m pytest` · PowerShell: `$env:ANVIL_BROWSER_CHANNEL="chrome"; python -m pytest` |
+
+Browser tests are skipped automatically, with the reason, when no browser can be launched.
+
+## 🧹 Lint, format and policy
+
+| Check | Command |
+|---|---|
+| Lint | `ruff check .` |
+| Fix what can be fixed automatically | `ruff check . --fix` |
+| Format | `ruff format .` |
+| Supply-chain policy | `python scripts/check_supply_chain.py` |
+| Show installed packages and publishers | `python scripts/check_supply_chain.py --report` |
+| Migrations match models | macOS: `DJANGO_SETTINGS_MODULE=config.settings_test python manage.py makemigrations --check --dry-run` |
+
+## 🗂️ What is tested where
+
+| File | Covers |
+|---|---|
+| `test_linter_and_schema.py` | Step format and every quality rule |
+| `test_policy_and_providers.py` | Model allow/deny lists; exact request shapes for each AI provider (no network) |
+| `test_text_and_urls.py` | URL trimming, Jira/Azure DevOps reference parsing, rich-text conversion, test-steps XML, log masking |
+| `test_core.py` | Encryption, wrong-key errors, job queue claiming, failures and retries |
+| `test_generation.py` | Rules generator, clarification questions, AI reply repair, failure recording |
+| `test_integrations.py` | Jira/Azure DevOps requests (simulated server), bug titles, evidence, duplicate linking |
+| `test_views.py` | Every page, roles and permissions, settings, secrets masking, export, cross-workspace isolation |
+| `test_supply_chain.py` | The policy itself and that requirements files only list reviewed packages |
+| `test_engine_browser.py` 🌐 | Real-browser quality gate against the demo shop (healthy and buggy) |
+| `test_full_flow_browser.py` 🌐 | Generate → review → run through the worker → evidence → exported pytest file |
+
+## ✍️ Writing a new test
+
+- Put it in `tests/`, name the file `test_*.py` and the function `test_*`.
+- Need the database? Use the `workspace`, `users` or `client_for` fixtures from `tests/conftest.py`.
+- Need a real browser? Add `pytestmark = pytest.mark.browser` and use the `demo_site` / `buggy_site` fixtures.
+- Never call real Jira, Azure DevOps or AI APIs from tests; use the fake session pattern in `test_integrations.py`.
+
+## 🤖 Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request:
+
+| Job | Steps |
+|---|---|
+| Lint | supply-chain check, `ruff check`, `ruff format --check`, migrations check |
+| Tests | macOS, Windows and Ubuntu × Python 3.12 and 3.13: install, Playwright Chromium, full `pytest`, supply-chain check |

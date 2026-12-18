@@ -1,3 +1,11 @@
+<p align="center">
+  <img src="docs/images/banner.png" alt="Forkable-Test-Anvil: plan, generate, review, run and track web tests" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/suryakulshreshtha/Forkable-Test-Anvil/actions/workflows/ci.yml"><img src="https://github.com/suryakulshreshtha/Forkable-Test-Anvil/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+</p>
+
 # 🔨 Forkable-Test-Anvil
 
 **Plan, generate, run and track web tests from one workspace — written in Python, powered by Playwright.**

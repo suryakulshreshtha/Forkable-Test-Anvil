@@ -29,6 +29,13 @@ To use an identity for **this repository only**, run the same commands inside th
 
 GitHub asks you to sign in the first time; follow its prompt (browser sign-in or a personal access token).
 
+### 🖼️ Repository page: description, topics and social preview
+
+| Item | Where on GitHub |
+|---|---|
+| Description and topics | Repository main page → ⚙️ next to **About** → fill in, **Save changes** |
+| Social preview image | **Settings** → **General** → **Social preview** → **Edit** → **Upload an image…** → choose `docs/images/social-card.png` (1280 × 640 PNG) |
+
 ## 🌱 3. Everyday flow
 
 ```mermaid

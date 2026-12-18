@@ -31,7 +31,17 @@ GitHub asks you to sign in the first time; follow its prompt (browser sign-in or
 
 ### 🖼️ Repository page: description, topics and social preview
 
-| Item | Where on GitHub |
+**One command for the description and all 20 topics** (after the first push). It previews the change and waits for you to type `yes`:
+
+| 🍎 macOS | 🪟 Windows |
+|---|---|
+| `python3 scripts/github_about.py --dry-run` (preview only) | `py scripts\github_about.py --dry-run` |
+| `python3 scripts/github_about.py` | `py scripts\github_about.py` |
+| `python3 scripts/github_about.py --bio detailed` | `py scripts\github_about.py --bio detailed` |
+
+It uses your GitHub CLI sign-in if you have one, otherwise it asks for a token (hidden). Create one at **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**: *Repository access* → only `Forkable-Test-Anvil`; *Repository permissions* → **Administration: Read and write**.
+
+| Item | Where on GitHub (by hand) |
 |---|---|
 | Description and topics | Repository main page → ⚙️ next to **About** → fill in, **Save changes** |
 | Social preview image | **Settings** → **General** → **Social preview** → **Edit** → **Upload an image…** → choose `docs/images/social-card.png` (1280 × 640 PNG) |

@@ -1,0 +1,41 @@
+import importlib.util
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_checker():
+    spec = importlib.util.spec_from_file_location("check_supply_chain", ROOT / "scripts" / "check_supply_chain.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_this_environment_passes_the_policy():
+    checker = load_checker()
+    policy = json.loads((ROOT / "supply-chain" / "policy.json").read_text())
+    assert checker.check(policy, checker.installed()) == []
+
+
+def test_denied_and_unreviewed_packages_are_caught():
+    checker = load_checker()
+    policy = json.loads((ROOT / "supply-chain" / "policy.json").read_text())
+    fake = {"django": {}, "pymilvus": {}, "qwen-agent": {}, "left-pad-py": {}}
+    problems = "\n".join(checker.check(policy, fake))
+    assert "DENIED package installed: pymilvus" in problems
+    assert "DENIED by name pattern: qwen-agent" in problems
+    assert "UNREVIEWED package installed: left-pad-py" in problems
+
+
+def test_requirements_files_only_list_reviewed_packages():
+    checker = load_checker()
+    policy = json.loads((ROOT / "supply-chain" / "policy.json").read_text())
+    allowed = {checker.normalize(name) for name in policy["allowed_packages"]}
+    for file in ("requirements.txt", "requirements-dev.txt", "requirements-postgres.txt"):
+        for line in (ROOT / file).read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith(("#", "-r")):
+                continue
+            name = checker.normalize(line.split("==")[0].split("[")[0])
+            assert name in allowed, f"{name} in {file} is not reviewed"

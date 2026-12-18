@@ -1,0 +1,95 @@
+[
+  {
+    "key": "TC-001",
+    "title": "Home page responds with HTTP 200 and has a title",
+    "test_type": "positive",
+    "expected_result": "Status 200 and a page title.",
+    "steps": [
+      {"action": "goto", "url": "/"},
+      {"action": "assert", "check": "status_equals", "expected": 200},
+      {"action": "assert", "check": "title_matches", "expected": "\\S"}
+    ],
+    "catches": null
+  },
+  {
+    "key": "TC-002",
+    "title": "Unknown page returns HTTP 404",
+    "test_type": "negative",
+    "expected_result": "Status 404, not a soft 404.",
+    "steps": [
+      {"action": "goto", "url": "/anvil-check-missing-page"},
+      {"action": "assert", "check": "status_equals", "expected": 404}
+    ],
+    "catches": "B5"
+  },
+  {
+    "key": "TC-003",
+    "title": "Home page loads without console errors",
+    "test_type": "positive",
+    "expected_result": "No console errors.",
+    "steps": [
+      {"action": "goto", "url": "/"},
+      {"action": "assert", "check": "no_console_errors"}
+    ],
+    "catches": "B1"
+  },
+  {
+    "key": "TC-004",
+    "title": "Home page fits a 375 px phone screen",
+    "test_type": "positive",
+    "expected_result": "Main content visible, no sideways scrolling.",
+    "steps": [
+      {"action": "set_viewport", "width": 375, "height": 667},
+      {"action": "goto", "url": "/"},
+      {"action": "assert", "check": "visible", "target": {"by": "role", "role": "main"}},
+      {"action": "assert", "check": "no_horizontal_scroll"}
+    ],
+    "catches": "B4"
+  },
+  {
+    "key": "TC-005",
+    "title": "Home page still loads on a slow network",
+    "test_type": "positive",
+    "expected_result": "Loads with status 200 under throttling.",
+    "steps": [
+      {"action": "throttle", "profile": "slow"},
+      {"action": "goto", "url": "/"},
+      {"action": "assert", "check": "status_equals", "expected": 200},
+      {"action": "assert", "check": "title_matches", "expected": "\\S"},
+      {"action": "throttle", "profile": "none"}
+    ],
+    "catches": null
+  },
+  {
+    "key": "TC-006",
+    "title": "Sign in with valid credentials shows the products page",
+    "test_type": "positive",
+    "expected_result": "User lands on /products and sees the Products heading.",
+    "data_requirements": [{"key": "username", "secret": false}, {"key": "password", "secret": true}],
+    "steps": [
+      {"action": "goto", "url": "/login"},
+      {"action": "fill", "target": {"by": "label", "value": "Username"}, "value": "{{data.username}}"},
+      {"action": "fill", "target": {"by": "label", "value": "Password"}, "value": "{{data.password}}"},
+      {"action": "click", "target": {"by": "role", "role": "button", "name": "Sign in"}},
+      {"action": "assert", "check": "url_contains", "expected": "/products"},
+      {"action": "assert", "check": "visible", "target": {"by": "role", "role": "heading", "name": "Products", "exact": true}}
+    ],
+    "catches": "B2"
+  },
+  {
+    "key": "TC-007",
+    "title": "Sign in with a wrong password shows an error",
+    "test_type": "negative",
+    "expected_result": "User stays on /login and an alert explains the problem.",
+    "data_requirements": [{"key": "username", "secret": false}, {"key": "wrong_password", "secret": false}],
+    "steps": [
+      {"action": "goto", "url": "/login"},
+      {"action": "fill", "target": {"by": "label", "value": "Username"}, "value": "{{data.username}}"},
+      {"action": "fill", "target": {"by": "label", "value": "Password"}, "value": "{{data.wrong_password}}"},
+      {"action": "click", "target": {"by": "role", "role": "button", "name": "Sign in"}},
+      {"action": "assert", "check": "visible", "target": {"by": "role", "role": "alert"}},
+      {"action": "assert", "check": "url_contains", "expected": "/login"}
+    ],
+    "catches": "B3"
+  }
+]

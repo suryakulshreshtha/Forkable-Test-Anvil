@@ -22,6 +22,15 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
+      - name: Create an isolated virtual environment
+        shell: bash
+        run: |
+          python -m venv .venv
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            echo "$PWD/.venv/Scripts" >> "$GITHUB_PATH"
+          else
+            echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          fi
       - run: python -m pip install -r requirements-dev.txt
       - name: Supply-chain policy (no denied or unreviewed packages)
         run: python scripts/check_supply_chain.py
@@ -49,6 +58,15 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
+      - name: Create an isolated virtual environment
+        shell: bash
+        run: |
+          python -m venv .venv
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            echo "$PWD/.venv/Scripts" >> "$GITHUB_PATH"
+          else
+            echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          fi
       - run: python -m pip install -r requirements-dev.txt
       - name: Install Playwright's Chromium (Linux, with system libraries)
         if: runner.os == 'Linux'

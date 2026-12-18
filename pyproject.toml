@@ -1,0 +1,52 @@
+[project]
+name = "forkable-test-anvil"
+version = "0.1.0"
+description = "Plan, generate, run and track web tests from one workspace (Python, Django, Playwright)."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "anti errorist", email = "3709259+suryakulshreshtha@users.noreply.github.com" }]
+requires-python = ">=3.12"
+classifiers = [
+  "Framework :: Django",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Testing",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "browser: needs a real browser (Playwright Chromium or ANVIL_BROWSER_CHANNEL)",
+]
+filterwarnings = ["ignore::DeprecationWarning:pypdf.*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["anvil/*/migrations", "var"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "DJ"]
+ignore = [
+  "S101",   # assert is fine in tests
+  "S105",   # false positives on names like PASSWORD
+  "S106",
+  "S113",   # timeouts are passed through kwargs
+  "S603",   # subprocess with our own interpreter
+  "S311",
+  "B008",
+  "N818",
+  "DJ001",  # TextField(blank=True) without null is intended
+  "SIM105",
+  "N806",   # Django convention: User = get_user_model()
+  "N812",
+  "DJ012",  # field/method order in models is grouped by topic on purpose
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "N802"]
+"config/settings_test.py" = ["E402", "F403"]
+"anvil/ai/prompts.py" = ["E501"]      # prompt text reads better unwrapped
+"demo_target/server.py" = ["E501"]   # inline HTML/CSS of the demo page
+"anvil/core/dburl.py" = ["SIM108"]

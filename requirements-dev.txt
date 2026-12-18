@@ -1,0 +1,5 @@
+# Everything in requirements.txt plus the tools used to test and lint.
+-r requirements.txt
+pytest==9.2.0
+pytest-django==4.14.0
+ruff==0.17.8

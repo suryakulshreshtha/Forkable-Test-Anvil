@@ -1,0 +1,9 @@
+# Runtime dependencies (pinned). Install with: pip install -r requirements.txt
+# Every package here is listed with its publisher in SUPPLY-CHAIN.md.
+Django==6.1.4
+cryptography==51.0.1
+requests==2.34.2
+playwright==1.66.0
+pypdf==7.4.1
+python-docx==1.2.0
+openpyxl==3.1.5

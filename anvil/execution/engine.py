@@ -23,9 +23,13 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urljoin, urlparse
 
 from anvil.ai.schema import PLACEHOLDER, THROTTLE_PROFILES, placeholders_in
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Browser, Playwright
 
 SECRET_MASK = "••••"
 
@@ -111,7 +115,7 @@ def describe_target(target: dict | None) -> str:
         "test_id": "test id",
         "css": "CSS",
     }
-    return f'{labels.get(by, by)} "{target.get("value")}"'
+    return f'{labels.get(str(by), by)} "{target.get("value")}"'
 
 
 def describe_step(step: dict) -> str:
@@ -171,7 +175,7 @@ def describe_step(step: dict) -> str:
             "no_horizontal_scroll": "Check the page does not scroll sideways",
             "load_time_under_ms": f"Check the page loaded in under {expected} ms",
         }
-        return phrases.get(check, f"Check {check}")
+        return phrases.get(str(check), f"Check {check}")
     return str(action)
 
 
@@ -237,17 +241,19 @@ class Engine:
 
     def __init__(self, options: EngineOptions):
         self.options = options
-        self._playwright = None
-        self._browser = None
+        self._playwright: Playwright | None = None
+        self._browser: Browser | None = None
 
     def __enter__(self) -> Engine:
         from playwright.sync_api import sync_playwright
 
         self._playwright = sync_playwright().start()
-        launch = {"headless": self.options.headless}
         if self.options.channel:
-            launch["channel"] = self.options.channel
-        self._browser = self._playwright.chromium.launch(**launch)
+            self._browser = self._playwright.chromium.launch(
+                headless=self.options.headless, channel=self.options.channel
+            )
+        else:
+            self._browser = self._playwright.chromium.launch(headless=self.options.headless)
         return self
 
     def __exit__(self, *exc) -> None:
@@ -262,6 +268,7 @@ class Engine:
     def probe(self, url: str) -> dict:
         """Open *url* and return its status, title, final URL and accessibility snapshot."""
         self._check_host(url)
+        assert self._browser is not None, "probe() must be called inside a 'with Engine(...)' block"
         context = self._browser.new_context(viewport={"width": 1280, "height": 800})
         try:
             page = context.new_page()
@@ -317,10 +324,11 @@ class Engine:
 
         case_dir = self.options.evidence_dir / f"{spec.key}-{uuid.uuid4().hex[:6]}"
         case_dir.mkdir(parents=True, exist_ok=True)
-        context_args = {"viewport": {"width": self.options.viewport[0], "height": self.options.viewport[1]}}
-        if self.options.video_on_failure:
-            context_args["record_video_dir"] = str(case_dir / "video")
-        context = self._browser.new_context(**context_args)
+        assert self._browser is not None, "run_case() must be called inside a 'with Engine(...)' block"
+        context = self._browser.new_context(
+            viewport={"width": self.options.viewport[0], "height": self.options.viewport[1]},
+            record_video_dir=str(case_dir / "video") if self.options.video_on_failure else None,
+        )
         tracing = self.options.trace_on_failure and (self.options.trace_with_secrets or not spec.secret_keys)
         if tracing:
             context.tracing.start(screenshots=True, snapshots=True, sources=False)
@@ -513,6 +521,8 @@ class Engine:
             if response is None:
                 raise CheckFailed("No page load was recorded before this status check.")
             actual = response.status
+            if expected is None:
+                raise CheckFailed(f"The '{check}' check needs an 'expected' value.")
             wanted = [expected] if check == "status_equals" else list(expected)
             if actual not in wanted:
                 raise CheckFailed(f"Expected status {_join(wanted)} for {response.url}, got {actual}.")
@@ -553,6 +563,8 @@ class Engine:
         if check == "load_time_under_ms":
             if state["load_ms"] is None:
                 raise CheckFailed("No page load was recorded before this timing check.")
+            if expected is None:
+                raise CheckFailed("The 'load_time_under_ms' check needs an 'expected' value.")
             if state["load_ms"] >= int(expected):
                 raise CheckFailed(f"The page took {state['load_ms']} ms to load; the limit is {expected} ms.")
             return
@@ -573,6 +585,8 @@ class Engine:
         elif check == "value_equals":
             expect(locator).to_have_value(str(expected))
         elif check == "count_equals":
+            if expected is None:
+                raise CheckFailed("The 'count_equals' check needs an 'expected' value.")
             expect(locator).to_have_count(int(expected))
         else:  # pragma: no cover
             raise ValueError(f"Unknown check {check}")

@@ -25,7 +25,7 @@ class DocumentForm(forms.Form):
     )
 
     def clean(self):
-        data = super().clean()
+        data = super().clean() or {}
         if not data.get("file") and not (data.get("text") or "").strip():
             raise forms.ValidationError("Upload a file or paste some text.")
         return data
@@ -44,7 +44,7 @@ def knowledge_upload(request):
     form = DocumentForm(request.POST, request.FILES)
     if not form.is_valid():
         for errors in form.errors.values():
-            messages.error(request, errors[0])
+            messages.error(request, str(errors[0]))
         return redirect("knowledge")
     upload = form.cleaned_data.get("file")
     try:

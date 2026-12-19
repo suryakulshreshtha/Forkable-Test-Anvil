@@ -29,7 +29,7 @@ class AISettingsForm(forms.ModelForm):
         }
 
     def clean(self):
-        data = super().clean()
+        data = super().clean() or {}
         provider = data.get("ai_provider")
         model = (data.get("ai_model") or "").strip()
         data["ai_model"] = model

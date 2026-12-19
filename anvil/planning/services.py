@@ -68,7 +68,7 @@ def apply_generated(plan: TestPlan, result: dict, origin: str) -> list[TestCase]
             title=str(raw.get("title") or "Untitled case")[:300],
             category=str(raw.get("category") or "Functional")[:CATEGORIES_MAX],
             test_type="negative" if raw.get("test_type") == "negative" else "positive",
-            priority=raw.get("priority") if raw.get("priority") in {"high", "medium", "low"} else "medium",
+            priority=str(raw.get("priority")) if raw.get("priority") in {"high", "medium", "low"} else "medium",
             preconditions=str(raw.get("preconditions") or "")[:2000],
             requirement_refs=[str(r)[:200] for r in (raw.get("requirement_refs") or [])][:10],
             data_requirements=normalize_data_requirements(raw.get("data_requirements")),

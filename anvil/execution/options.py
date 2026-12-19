@@ -8,12 +8,13 @@ from django.conf import settings
 
 from anvil.core.urlnorm import host_of
 from anvil.execution.engine import EngineOptions
+from config.settings import AnvilSettings
 
 
 def engine_options(
     workspace, base_url: str, evidence_dir: Path, *, headless: bool | None = None, channel: str | None = None
 ) -> EngineOptions:
-    cfg = settings.ANVIL
+    cfg: AnvilSettings = settings.ANVIL
     allowed = set(workspace.config.allowed_hosts()) | {host_of(base_url)}
     return EngineOptions(
         base_url=base_url,

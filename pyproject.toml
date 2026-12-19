@@ -50,3 +50,26 @@ ignore = [
 "anvil/ai/prompts.py" = ["E501"]      # prompt text reads better unwrapped
 "demo_target/server.py" = ["E501"]   # inline HTML/CSS of the demo page
 "anvil/core/dburl.py" = ["SIM108"]
+
+[tool.mypy]
+plugins = ["mypy_django_plugin.main"]
+python_version = "3.12"
+files = ["anvil", "config", "demo_target", "scripts"]
+exclude = ["migrations/"]
+# tests/ is intentionally out of scope: pytest fixtures and fakes lean on duck
+# typing on purpose (see ruff's own tests/* exemptions in this file), and
+# mypy's test-double inference adds noise without catching real bugs here.
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+# Not --strict: this is a Django codebase being type-checked incrementally.
+# Tighten per-module below as modules get fully annotated.
+
+[tool.django-stubs]
+django_settings_module = "config.settings_test"
+
+[[tool.mypy.overrides]]
+module = "*.migrations.*"
+ignore_errors = true

@@ -50,7 +50,7 @@ def plan_new(request):
     form = PlanCreateForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
-        sources: list[tuple[str, str, str, str]] = []
+        sources: list[tuple[SourceKind, str, str, str]] = []
         problems: list[str] = []
         if data["requirements_text"].strip():
             sources.append((SourceKind.MANUAL, "", "Pasted requirements", data["requirements_text"]))
@@ -59,14 +59,14 @@ def plan_new(request):
                 sources.append((SourceKind.FILE, upload.name, upload.name, extract_text(upload.name, upload.read())))
             except IngestError as exc:
                 problems.append(str(exc))
-        for kind, field, fetch in (
+        for source_kind, field, fetch in (
             (SourceKind.JIRA, "jira_refs", fetch_jira_requirements),
             (SourceKind.ADO, "ado_refs", fetch_ado_requirements),
         ):
             for line in [x.strip() for x in data[field].splitlines() if x.strip()]:
                 try:
                     for reference, title, text in fetch(request.workspace, line):
-                        sources.append((kind, reference, title, text))
+                        sources.append((source_kind, reference, title, text))
                 except (IntegrationError, ValueError) as exc:
                     problems.append(f"{line}: {exc}")
         if problems:

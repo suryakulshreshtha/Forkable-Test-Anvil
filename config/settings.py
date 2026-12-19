@@ -8,11 +8,34 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import TypedDict
 
 from django.core.exceptions import ImproperlyConfigured
 
 from anvil.core.dburl import parse_database_url
 from anvil.core.env import env_bool, env_int, env_list, env_str, load_env_file
+
+
+class AnvilSettings(TypedDict):
+    """Shape of the ``ANVIL`` settings dict, so ``settings.ANVIL["X"]`` is typed
+    precisely everywhere instead of widening to ``object`` (mypy infers the
+    widest common type of an unannotated dict literal's values)."""
+
+    VAULT_KEY: str
+    BROWSER_CHANNEL: str
+    HEADLESS: bool
+    ACTION_TIMEOUT_MS: int
+    ASSERT_TIMEOUT_MS: int
+    NAVIGATION_TIMEOUT_MS: int
+    TRACE_ON_FAILURE: bool
+    TRACE_WITH_SECRETS: bool
+    VIDEO_ON_FAILURE: bool
+    WORKER_POLL_SECONDS: int
+    WORKER_STALE_MINUTES: int
+    AI_TIMEOUT_SECONDS: int
+    HTTP_TIMEOUT_SECONDS: int
+    MAX_CASES_PER_PLAN: int
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_env_file(BASE_DIR / ".env")
@@ -120,7 +143,7 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = env_int("ANVIL_MAX_UPLOAD_MB", 15) * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = DATA_UPLOAD_MAX_MEMORY_SIZE
 
 # ------------------------------------------------------------ anvil specifics
-ANVIL = {
+ANVIL: AnvilSettings = {
     # Fernet key used to encrypt API keys, tokens and secret test data at rest.
     "VAULT_KEY": env_str("ANVIL_VAULT_KEY"),
     # Browser: "" = Playwright's bundled Chromium, "chrome" = installed Google Chrome,

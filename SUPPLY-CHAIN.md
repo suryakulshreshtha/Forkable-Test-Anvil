@@ -49,6 +49,19 @@ Publishers are copied from each package's own metadata.
 | colorama *(dev, Windows)* | latest | Jonathan Hartley | BSD-3-Clause | pytest dependency on Windows |
 | pytest-django *(dev)* | 4.14.0 | Andreas Pelme | BSD-3-Clause | Django test integration |
 | ruff *(dev)* | 0.17.8 | Astral Software Inc. | MIT | Linter and formatter |
+| mypy *(dev)* | 2.5.0 | Jukka Lehtosalo / mypy project | MIT | Static type checking |
+| mypy_extensions, pathspec *(dev)* | 1.2.0, 1.1.1 | mypy project, Caleb P. Burns | MIT, MPL-2.0 | mypy dependencies |
+| ast_serialize, librt *(dev)* | 0.13.1, 0.17.0 | mypyc project | MIT | mypy dependencies (mypyc runtime) |
+| django-stubs, django-stubs-ext *(dev)* | 6.1.3 | TypedDjango | MIT | Django type stubs for mypy |
+| types-requests, types-PyYAML *(dev)* | 2.33.0.20261030, 6.0.12.20261217 | python/typeshed | Apache-2.0 | Type stubs for mypy |
+| PyYAML *(dev)* | 6.0.5 | Kirill Simonov | MIT | pre-commit dependency |
+| pytest-cov *(dev)* | 7.1.0 | Marc Schlaich / pytest-dev | MIT | Coverage reporting in pytest |
+| coverage *(dev)* | 7.18.0 | Ned Batchelder | Apache-2.0 | pytest-cov dependency |
+| pre-commit *(dev)* | 4.7.0 | Anthony Sottile | MIT | Manages local pre-commit hooks |
+| cfgv, identify *(dev)* | 3.5.0, 2.6.20 | Anthony Sottile, Chris Kuehl | MIT | pre-commit dependencies |
+| nodeenv *(dev)* | 1.12.0 | Eugene Kalinin | BSD-3-Clause | pre-commit dependency |
+| virtualenv *(dev)* | 21.19.0 | PyPA | MIT | pre-commit dependency |
+| distlib, filelock, platformdirs, python-discovery *(dev)* | 0.4.5, 4.7.0, 4.16.0, 1.9.15 | PyPA / tox-dev | Python-2.0.1, MIT, MIT, MIT | virtualenv dependencies |
 
 Print what is installed in your environment: `python scripts/check_supply_chain.py --report`.
 

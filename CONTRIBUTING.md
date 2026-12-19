@@ -26,6 +26,7 @@ python -m playwright install chromium
 | Tests (including real-browser gates) | `python -m pytest` |
 | Lint | `ruff check .` |
 | Format | `ruff format .` |
+| Type check | `mypy` (with `DJANGO_SETTINGS_MODULE=config.settings_test`) |
 | Supply-chain policy | `python scripts/check_supply_chain.py` |
 | Migrations up to date | `python manage.py makemigrations --check --dry-run` (with `DJANGO_SETTINGS_MODULE=config.settings_test`) |
 

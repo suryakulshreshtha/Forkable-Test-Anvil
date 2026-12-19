@@ -148,7 +148,7 @@ def result_manual(request, pk: int):
         messages.success(request, "Manual result recorded.")
     else:
         for errors in form.errors.values():
-            messages.error(request, errors[0])
+            messages.error(request, str(errors[0]))
     return redirect(result)
 
 

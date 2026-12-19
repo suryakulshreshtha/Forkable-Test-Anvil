@@ -38,6 +38,10 @@ jobs:
         run: ruff check .
       - name: Ruff format
         run: ruff format --check .
+      - name: Mypy static type check
+        run: mypy
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings_test
       - name: Migrations are up to date
         run: python manage.py makemigrations --check --dry-run
         env:

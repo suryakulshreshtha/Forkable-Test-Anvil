@@ -156,7 +156,8 @@ def serve_in_thread(port: int = 0, bugs: bool = False) -> tuple[ThreadingHTTPSer
     server = make_server(port=port, bugs=bugs)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    host, real_port = server.server_address[:2]
+    host, real_port = server.server_address[0], server.server_address[1]
+    assert isinstance(host, str), "demo server always binds an IPv4/IPv6 host, never a bytes AF_UNIX address"
     return server, f"http://{host}:{real_port}"
 
 

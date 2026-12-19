@@ -22,6 +22,7 @@ class WorkspaceMiddleware:
 
     @staticmethod
     def _attach(request, user) -> None:
+        roles: dict[int, str]
         if user.is_superuser:
             workspaces = list(Workspace.objects.all())
             roles = {ws.pk: Role.ADMIN for ws in workspaces}

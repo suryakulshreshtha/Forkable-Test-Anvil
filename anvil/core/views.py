@@ -206,14 +206,14 @@ def test_connection(request, target: str):
             else:
                 text = check_connection(config_for_workspace(workspace))
         elif target == "jira":
-            from anvil.integrations.jira import client_for_workspace
+            from anvil.integrations.jira import client_for_workspace as jira_client_for_workspace
 
-            me = client_for_workspace(workspace).myself()
+            me = jira_client_for_workspace(workspace).myself()
             text = f"Connected to Jira as {me.get('displayName', 'unknown user')}."
         elif target == "ado":
-            from anvil.integrations.ado import client_for_workspace
+            from anvil.integrations.ado import client_for_workspace as ado_client_for_workspace
 
-            project = client_for_workspace(workspace).check()
+            project = ado_client_for_workspace(workspace).check()
             text = f"Connected to Azure DevOps project {project.get('name', '')}."
         else:
             raise Http404
@@ -238,7 +238,7 @@ def add_member(request):
         messages.success(request, f"{user.username} saved.")
     else:
         for error in form.errors.values():
-            messages.error(request, error[0])
+            messages.error(request, str(error[0]))
     return redirect("/settings/#members")
 
 

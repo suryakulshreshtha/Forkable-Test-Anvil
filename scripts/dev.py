@@ -28,6 +28,7 @@ RESET = "\033[0m"
 def pump(name: str, process: subprocess.Popen) -> None:
     color = COLORS.get(name, "") if sys.stdout.isatty() else ""
     end = RESET if color else ""
+    assert process.stdout is not None, "pump() requires the process to be started with stdout=PIPE"
     for line in iter(process.stdout.readline, ""):
         sys.stdout.write(f"{color}[{name:6}]{end} {line}")
         sys.stdout.flush()

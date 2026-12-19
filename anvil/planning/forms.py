@@ -39,8 +39,14 @@ class PlanCreateForm(forms.Form):
         required=False,
         widget=forms.Textarea(attrs={"rows": 6, "placeholder": "User story and acceptance criteria..."}),
     )
-    files = MultipleFileField(
-        label="Requirement files", required=False, help_text="PDF, Word (.docx), Excel (.xlsx), CSV, Markdown or text"
+    files = MultipleFileField(  # type: ignore[assignment]
+        # Field name "files" shadows BaseForm.files (the uploaded-file MultiValueDict) only in mypy's
+        # static view of the class body; Django's form metaclass moves field declarations into
+        # base_fields/fields at class-creation time, so there's no real runtime collision, and
+        # renaming it would change the HTML field name and every template/view that references it.
+        label="Requirement files",
+        required=False,
+        help_text="PDF, Word (.docx), Excel (.xlsx), CSV, Markdown or text",
     )
     jira_refs = forms.CharField(
         label="Jira issues, boards, sprints or JQL (one per line)",
@@ -168,7 +174,7 @@ class ManualResultForm(forms.Form):
     )
 
     def clean(self):
-        data = super().clean()
+        data = super().clean() or {}
         if data.get("status") == "failed" and not data.get("notes", "").strip():
             self.add_error("notes", "Describe what went wrong.")
         return data

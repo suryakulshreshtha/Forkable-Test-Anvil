@@ -171,22 +171,42 @@ def step_lines(step: dict) -> list[str]:
     raise ValueError(f"Unknown action {action}")
 
 
+_CHECKS_REQUIRING_EXPECTED = {
+    "status_equals",
+    "status_in",
+    "url_contains",
+    "url_starts_with",
+    "title_contains",
+    "text_contains",
+    "text_equals",
+    "value_equals",
+    "count_equals",
+}
+
+
 def _assert_lines(step: dict) -> list[str]:
     check = step["check"]
     expected = step.get("expected")
+    if check in _CHECKS_REQUIRING_EXPECTED and expected is None:
+        raise ValueError(f"The '{check}' check needs an 'expected' value.")
     if check == "status_equals":
+        assert expected is not None
         return [f"assert status(state) == {int(expected)}, f'Expected status {int(expected)}, got {{status(state)}}'"]
     if check == "status_in":
+        assert expected is not None
         return [f"assert status(state) in {list(expected)!r}"]
     if check == "is_https":
         return ["assert page.url.startswith('https://'), page.url"]
     if check == "url_contains":
+        assert expected is not None
         return [f"expect(page).to_have_url(re.compile(re.escape({_py_value(expected)})))"]
     if check == "url_starts_with":
+        assert expected is not None
         return [f"expect(page).to_have_url(re.compile('^' + re.escape({_py_value(expected)})))"]
     if check == "url_matches":
         return [f"expect(page).to_have_url(re.compile({expected!r}))"]
     if check == "title_contains":
+        assert expected is not None
         return [f"expect(page).to_have_title(re.compile(re.escape({_py_value(expected)})))"]
     if check == "title_matches":
         return [f"expect(page).to_have_title(re.compile({expected!r}))"]
@@ -215,12 +235,16 @@ def _assert_lines(step: dict) -> list[str]:
     if check in mapping:
         return [f"expect({loc}).{mapping[check]}"]
     if check == "text_contains":
+        assert expected is not None
         return [f"expect({loc}).to_contain_text({_py_value(expected)})"]
     if check == "text_equals":
+        assert expected is not None
         return [f"expect({loc}).to_have_text({_py_value(expected)})"]
     if check == "value_equals":
+        assert expected is not None
         return [f"expect({loc}).to_have_value({_py_value(expected)})"]
     if check == "count_equals":
+        assert expected is not None
         return [f"expect({loc}).to_have_count({int(expected)})"]
     raise ValueError(f"Unknown check {check}")
 

@@ -220,7 +220,7 @@ def generate(base_url: str, pages: list[PageInfo], requirements: str = "") -> di
         submit = login_page.find("button", _LOGIN_WORDS) or login_page.find("button")
         if user_box and password_box and submit:
             login_path = _path(login_page.url, base_url)
-            fill_steps = [
+            fill_steps: list[dict[str, object]] = [
                 {"action": "goto", "url": login_path},
                 {"action": "fill", "target": {"by": "label", "value": user_box.name}, "value": "{{data.username}}"},
                 {"action": "fill", "target": {"by": "label", "value": password_box.name}, "value": "{{data.password}}"},

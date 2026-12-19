@@ -18,6 +18,7 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
   "browser: needs a real browser (Playwright Chromium or ANVIL_BROWSER_CHANNEL)",
+  "live: makes a real network call to Jira, Azure DevOps or an AI provider; skipped unless its ANVIL_LIVE_* environment variables are set (see docs/testing.md#-live-integration-smoke-tests)",
 ]
 filterwarnings = ["ignore::DeprecationWarning:pypdf.*"]
 

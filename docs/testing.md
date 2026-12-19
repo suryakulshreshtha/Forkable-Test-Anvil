@@ -70,13 +70,45 @@ not update itself, so re-measure and edit the badge's text by hand (see
 | `test_supply_chain.py` | The policy itself and that requirements files only list reviewed packages |
 | `test_engine_browser.py` 🌐 | Real-browser quality gate against the demo shop (healthy and buggy) |
 | `test_full_flow_browser.py` 🌐 | Generate → review → run through the worker → evidence → exported pytest file |
+| `test_live_integrations.py` 🔐 | Optional, opt-in only: real Jira/Azure DevOps/AI provider connections — see below |
 
 ## ✍️ Writing a new test
 
 - Put it in `tests/`, name the file `test_*.py` and the function `test_*`.
 - Need the database? Use the `workspace`, `users` or `client_for` fixtures from `tests/conftest.py`.
 - Need a real browser? Add `pytestmark = pytest.mark.browser` and use the `demo_site` / `buggy_site` fixtures.
-- Never call real Jira, Azure DevOps or AI APIs from tests; use the fake session pattern in `test_integrations.py`.
+- Never call real Jira, Azure DevOps or AI APIs from an ordinary test; use the fake session pattern in
+  `test_integrations.py`. The one deliberate exception is `test_live_integrations.py`, described next —
+  it exists precisely so real calls stay out of every other test.
+
+## 🔐 Live integration smoke tests
+
+`test_live_integrations.py` checks a real Jira site, Azure DevOps project or AI provider the same way
+Settings → Test connection does, from the command line. Every test in it is skipped, with the reason
+printed, unless its own environment variables are set — nothing here runs by default, locally or in CI,
+and nothing in the file asks for, stores or prints a credential.
+
+| To test | Set these environment variables |
+|---|---|
+| Jira | `ANVIL_LIVE_JIRA_BASE_URL`, `ANVIL_LIVE_JIRA_EMAIL`, `ANVIL_LIVE_JIRA_TOKEN` |
+| Azure DevOps | `ANVIL_LIVE_ADO_ORG_URL`, `ANVIL_LIVE_ADO_PROJECT`, `ANVIL_LIVE_ADO_PAT` |
+| An AI provider | `ANVIL_LIVE_AI_PROVIDER` (`openai`, `groq`, `azure_openai` or `anthropic`), `ANVIL_LIVE_AI_MODEL`, `ANVIL_LIVE_AI_API_KEY`; for `azure_openai` also `ANVIL_LIVE_AI_AZURE_ENDPOINT` and `ANVIL_LIVE_AI_AZURE_DEPLOYMENT` |
+
+Each group is independent: set only the ones you want to check. Values are the same ones described in
+[docs/integrations.md](integrations.md) (Jira API token, Azure DevOps PAT) and
+[docs/ai-providers.md](ai-providers.md) (API key, approved model name).
+
+```bash
+ANVIL_LIVE_JIRA_BASE_URL=https://your-team.atlassian.net \
+ANVIL_LIVE_JIRA_EMAIL=you@company.com \
+ANVIL_LIVE_JIRA_TOKEN=your-api-token \
+python -m pytest tests/test_live_integrations.py -v
+```
+
+**Never** export these in a shared shell profile, a `.env` file, or any CI configuration — they are
+for a one-off local check only, typed in the same terminal command you run the test from. Export only
+the variables for the one integration you are checking, and close the terminal (or unset them)
+afterwards.
 
 ## 🤖 Continuous integration
 

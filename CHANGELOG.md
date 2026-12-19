@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - 2026-12-18
+## [0.1.0] - 2026-12-19
 
 ### Added
 
@@ -18,8 +18,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - 📚 Knowledge base with offline or OpenAI embeddings, used in AI prompts.
 - 👥 Workspaces, four roles, encrypted secrets, activity log, dashboard with charts, dark mode.
 - ⚙️ Database-backed job queue and worker; `scripts/bootstrap.py` and `scripts/dev.py` for one-command setup and start on macOS and Windows.
-- 🛠️ Demo shop with 5 switchable planted bugs and a CI quality gate on macOS, Windows and Linux.
-- 🔐 Supply-chain allow/deny policy checked in CI.
+- 🛠️ Demo shop with 5 switchable planted bugs and a CI quality gate on macOS, Windows and Linux, each with Python 3.12 and 3.13.
+- 🔐 Supply-chain allow/deny policy checked in CI, covering the packages installed in the project's environment; packages visible from elsewhere on the machine are listed with their location instead.
+- 🐳 One-command Docker setup (`docker compose up`): web app, worker and an optional demo shop, with secrets generated on first run; CI builds the image and checks the app answers.
+- 🔎 mypy static type checking, enforced in CI.
+- 🪝 pre-commit hooks for ruff lint and format.
+- 📊 Test coverage measured and gated in CI at the 70% baseline.
+- 🔌 Optional live smoke tests for real Jira, Azure DevOps and AI provider accounts, skipped unless their `ANVIL_LIVE_*` variables are set.
+- 🧭 Failing tests and Docker build errors are posted as annotations on the CI run page.
+- 🤝 Contributor Covenant code of conduct.
 - 📖 Beginner documentation for macOS and Windows.
 
 ### Known limitations

@@ -2,6 +2,19 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- 🐍 The pytest export can no longer run code hidden in case text. A target URL containing `"""`, or a step value, target or description containing a line break, could close the file's docstring or a `# step` comment and run as Python in whoever's CI executed the export. Comments now stay on one line, docstring text is escaped, and target URLs with quotes, spaces, `<>` or backslashes are refused.
+- 🧾 Evidence links can no longer climb from your own run's folder into another run's (`run-1/../run-2/...`), which could belong to another workspace.
+- ↪️ Forms that return you to the page you came from only follow addresses on this site, so a crafted form cannot redirect a signed-in user elsewhere.
+- 🐳 `docker compose` now publishes ports 8000 and 8765 on this computer only (`ANVIL_BIND`, default `127.0.0.1`), because the stack starts with debug pages on.
+
+### Changed
+
+- ⚙️ CI: every action is pinned to a commit SHA, checkouts no longer keep the token on disk, every job has a time limit, and a new zizmor job fails the build on unpinned actions or other workflow security problems.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

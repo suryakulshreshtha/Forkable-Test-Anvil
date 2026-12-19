@@ -37,6 +37,37 @@ def browser_problem() -> str:
         return str(exc).splitlines()[0]
 
 
+def gha_escape(value: str, *, is_property: bool = False) -> str:
+    """Escape text for a GitHub Actions workflow command (``::error ...::message``)."""
+    value = value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    if is_property:
+        value = value.replace(":", "%3A").replace(",", "%2C")
+    return value
+
+
+def pytest_terminal_summary(terminalreporter):
+    """On GitHub Actions, turn every failing test into an error annotation.
+
+    Annotations appear on the run's summary page and, unlike the raw job log, can be
+    read through GitHub's public API without signing in, so a failure that only
+    happens on one OS or Python version is visible from the run itself.
+    """
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    root = terminalreporter.config.rootpath
+    for report in terminalreporter.stats.get("failed", []) + terminalreporter.stats.get("error", []):
+        path, line, _ = report.location
+        crash = getattr(report.longrepr, "reprcrash", None)
+        if crash is not None and crash.lineno and Path(crash.path).resolve() == (root / path).resolve():
+            line = crash.lineno - 1  # point at the failing assert, not the def line
+        title = f"{report.nodeid} ({report.when})"
+        details = report.longreprtext[-4000:]
+        terminalreporter.write_line(
+            f"::error file={gha_escape(path.replace(os.sep, '/'), is_property=True)},"
+            f"line={(line or 0) + 1},title={gha_escape(title, is_property=True)}::{gha_escape(details)}"
+        )
+
+
 def pytest_collection_modifyitems(config, items):
     if not any("browser" in item.keywords for item in items):
         return

@@ -119,3 +119,7 @@ afterwards.
 | Lint | supply-chain check, `ruff check`, `ruff format --check`, `mypy`, migrations check |
 | Tests | macOS, Windows and Ubuntu × Python 3.12 and 3.13: install, Playwright Chromium, full `pytest`, supply-chain check; the Ubuntu/3.13 leg also runs with coverage and fails under 70% |
 | Docker | Builds the image from `Dockerfile`/`docker-compose.yml`, starts it, and checks the web app answers at `/login/` — see [docs/docker.md](docker.md) |
+
+When a test fails in CI, `tests/conftest.py` also reports it as an error annotation: the test's
+name, file, line and assertion appear on the run's summary page, so you can see which test failed
+on which OS without opening the job log.

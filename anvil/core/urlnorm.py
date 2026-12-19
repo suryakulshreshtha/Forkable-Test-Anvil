@@ -14,6 +14,9 @@ class URLValidationError(ValueError):
     pass
 
 
+_UNSAFE_URL_CHARS = re.compile(r'["`<>\\\s\x00-\x1f\x7f]')
+
+
 def _require_http(url: str, *, https_only: bool) -> tuple[str, str, str]:
     url = (url or "").strip()
     if not url:
@@ -56,6 +59,11 @@ def normalize_target_url(url: str) -> str:
     url = (url or "").strip()
     if url and "://" not in url and re.match(r"^(localhost|127\.|0\.0\.0\.0|\[::1\])", url):
         url = "http://" + url
+    # Double quotes, backslashes, angle brackets, spaces and control characters never appear
+    # in a real address. Refusing them keeps the URL from being misread by anything
+    # that later embeds it, such as the exported pytest file or a bug ticket.
+    if _UNSAFE_URL_CHARS.search(url):
+        raise URLValidationError("The address has characters a URL cannot contain, such as quotes, spaces or <>.")
     scheme, netloc, path = _require_http(url, https_only=False)
     path = path.rstrip("/")
     return f"{scheme}://{netloc}{path}"

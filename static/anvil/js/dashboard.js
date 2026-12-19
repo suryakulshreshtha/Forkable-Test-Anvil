@@ -17,7 +17,8 @@
     data: {
       labels: labels,
       datasets: [{ data: values, borderWidth: 2, borderColor: color("--panel"),
-        backgroundColor: [color("--good"), color("--bad"), color("--warn"), "#c2410c", color("--line")] }]
+        backgroundColor: [color("--good"), color("--bad"), color("--muted"), color("--warn"), color("--error"),
+          color("--line")] }]
     },
     options: { maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "right" } } }
   });

@@ -82,6 +82,32 @@ class Cause(models.TextChoices):
     NOT_A_BUG = "not_a_bug", "Not a bug"
 
 
+# A failure that a person confirmed as one of these says nothing about the product, so
+# it is left out of pass rates instead of counting as a product failure. Failures that
+# nobody has reviewed yet still count, because they may well be real bugs.
+NOT_PRODUCT_CAUSES = frozenset({Cause.TEST_ISSUE, Cause.ENVIRONMENT, Cause.MISSING_DATA, Cause.NOT_A_BUG})
+
+
+def is_test_problem(status: str, confirmed_cause: str) -> bool:
+    """A failed result that a person confirmed was not caused by the product."""
+    return status == ResultStatus.FAILED and confirmed_cause in NOT_PRODUCT_CAUSES
+
+
+def pass_rate(results) -> int | None:
+    """Percent of decided results that passed, from ``(status, confirmed_cause)`` pairs.
+
+    Blocked, error and skipped results are not decided, and neither are failures that a
+    person confirmed were test, data or environment problems.
+    """
+    passed = failed = 0
+    for status, cause in results:
+        if status == ResultStatus.PASSED:
+            passed += 1
+        elif status == ResultStatus.FAILED and not is_test_problem(status, cause):
+            failed += 1
+    return round(100 * passed / (passed + failed)) if passed + failed else None
+
+
 SUGGESTED_CAUSE = {
     FailureKind.ASSERTION: Cause.PRODUCT_BUG,
     FailureKind.LOCATOR: Cause.TEST_ISSUE,

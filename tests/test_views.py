@@ -291,3 +291,23 @@ def test_a_full_run_still_covers_every_approved_case(client_for, plan, case):
     client_for("engineer").post(reverse("run_plan", args=[plan.pk]))
     run = Run.objects.get()
     assert run.case_keys == [] and run.keep_session is False
+
+
+def test_pass_rate_leaves_out_failures_confirmed_as_test_problems(client_for, plan, case):
+    from anvil.execution.models import CaseResult, Cause, Run, pass_rate
+
+    other = TestCase.objects.create(plan=plan, workspace=plan.workspace, key="TC-002", title="Other", steps=case.steps)
+    TestCase.objects.filter(pk__in=[case.pk, other.pk]).update(status=CaseStatus.APPROVED)
+    run = Run.objects.create(workspace=plan.workspace, plan=plan, base_url=plan.target_url, status="finished")
+    CaseResult.objects.create(run=run, case=case, status="passed")
+    bad_test = CaseResult.objects.create(run=run, case=other, status="failed")
+
+    assert client_for("viewer").get(reverse("dashboard")).context["pass_rate"] == 50  # unreviewed failure counts
+    bad_test.confirmed_cause = Cause.TEST_ISSUE
+    bad_test.save()
+    dashboard = client_for("viewer").get(reverse("dashboard"))
+    assert dashboard.context["pass_rate"] == 100
+    assert dashboard.context["chart"]["results"]["Test problem"] == 1
+    assert client_for("viewer").get(run.get_absolute_url()).context["pass_rate"] == 100
+    assert pass_rate([("failed", Cause.PRODUCT_BUG), ("passed", "")]) == 50
+    assert pass_rate([("blocked", ""), ("error", "")]) is None

@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from anvil.core.activity import log_activity
 from anvil.core.permissions import require_role
-from anvil.execution.models import CaseResult, Cause, ResultStatus, Run, RunStatus, Tracker
+from anvil.execution.models import CaseResult, Cause, ResultStatus, Run, RunStatus, Tracker, pass_rate
 from anvil.execution.services import record_manual_result, run_cases, start_run
 from anvil.integrations.http import IntegrationError
 from anvil.planning.forms import ManualResultForm
@@ -63,13 +63,11 @@ def _run_context(run: Run) -> dict:
     results = list(run.results.select_related("case").order_by("case__key"))
     done = {r.case_id for r in results}
     pending = list(run_cases(run).exclude(pk__in=done)) if run.status in {RunStatus.QUEUED, RunStatus.RUNNING} else []
-    totals = run.totals or {}
-    decided = totals.get("passed", 0) + totals.get("failed", 0)
     return {
         "run": run,
         "results": results,
         "pending": pending,
-        "pass_rate": round(100 * totals.get("passed", 0) / decided) if decided else None,
+        "pass_rate": pass_rate((r.status, r.confirmed_cause) for r in results),
         "live": run.status in {RunStatus.QUEUED, RunStatus.RUNNING},
         # A one-case run is repeated as the same one case.
         "rerun_case": (

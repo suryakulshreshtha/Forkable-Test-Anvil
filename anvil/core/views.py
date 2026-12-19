@@ -29,7 +29,7 @@ from anvil.core.middleware import SESSION_KEY
 from anvil.core.models import ActivityLog, Job, Membership, Secret, SecretName, WorkspaceSettings
 from anvil.core.permissions import require_role
 from anvil.core.redirects import safe_next
-from anvil.execution.models import CaseResult, Run
+from anvil.execution.models import CaseResult, Run, is_test_problem, pass_rate
 from anvil.integrations.http import IntegrationError
 from anvil.planning.models import CaseStatus, TestCase, TestPlan
 
@@ -41,17 +41,16 @@ def dashboard(request):
     cases = TestCase.objects.filter(workspace=ws)
     status_counts = Counter(cases.values_list("status", flat=True))
 
-    latest: dict[int, str] = {}
-    for case_id, status in (
+    latest: dict[int, tuple[str, str]] = {}
+    for case_id, status, cause in (
         CaseResult.objects.filter(run__workspace=ws, case__status=CaseStatus.APPROVED)
         .order_by("case_id", "-created_at")
-        .values_list("case_id", "status")
+        .values_list("case_id", "status", "confirmed_cause")
     ):
-        latest.setdefault(case_id, status)
-    current = Counter(latest.values())
+        latest.setdefault(case_id, (status, cause))
+    current = Counter("test_problem" if is_test_problem(s, c) else s for s, c in latest.values())
     approved = status_counts.get(CaseStatus.APPROVED, 0)
-    decided = current.get("passed", 0) + current.get("failed", 0)
-    pass_rate = round(100 * current.get("passed", 0) / decided) if decided else None
+    rate = pass_rate(latest.values())
 
     year = date.today().year
     months = [date(year, m, 1) for m in range(1, 13)]
@@ -73,6 +72,7 @@ def dashboard(request):
         "results": {
             "Passed": current.get("passed", 0),
             "Failed": current.get("failed", 0),
+            "Test problem": current.get("test_problem", 0),
             "Blocked": current.get("blocked", 0),
             "Error": current.get("error", 0),
             "Not run yet": max(approved - sum(current.values()), 0),
@@ -84,7 +84,7 @@ def dashboard(request):
         "status_counts": {label: status_counts.get(value, 0) for value, label in CaseStatus.choices},
         "approved": approved,
         "run_count": Run.objects.filter(workspace=ws).count(),
-        "pass_rate": pass_rate,
+        "pass_rate": rate,
         "current": current,
         "recent_runs": Run.objects.filter(workspace=ws).select_related("plan")[:6],
         "recent_activity": ActivityLog.objects.filter(workspace=ws).select_related("user")[:8],

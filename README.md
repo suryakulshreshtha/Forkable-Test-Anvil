@@ -73,6 +73,15 @@ Stop everything with **Ctrl + C**. Next time you only need steps 2 and 6.
 
 > 💡 Windows says *"running scripts is disabled"* at step 2? Run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` once, answer `Y`, and try again. Details in [troubleshooting](docs/troubleshooting.md).
 
+Have Docker instead? One command, no Python setup:
+
+```bash
+docker compose up
+```
+
+Open <http://localhost:8000>; the admin username and where to find the generated
+password are printed to the console. See [docs/docker.md](docs/docker.md).
+
 ### 🎯 Your first test run (3 minutes)
 
 1. Sign in with the admin account you created in step 5.
@@ -90,6 +99,7 @@ The full walkthrough is in [docs/user-guide.md](docs/user-guide.md).
 |---|---|
 | 🍎 [Setup on macOS](docs/setup-macos.md) | First install, step by step |
 | 🪟 [Setup on Windows](docs/setup-windows.md) | First install, step by step (PowerShell and Command Prompt) |
+| 🐳 [Docker](docs/docker.md) | `docker compose up` — no local Python or browser install |
 | ⚙️ [Configuration](docs/configuration.md) | Every `.env` setting, PostgreSQL, Chrome/Edge, visible browser |
 | 🧭 [User guide](docs/user-guide.md) | Every screen, from plan to bug |
 | 🧪 [Test case format](docs/test-case-format.md) | Steps, targets, checks, quality rules |

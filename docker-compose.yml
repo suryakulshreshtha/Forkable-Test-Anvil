@@ -1,0 +1,65 @@
+# One command to try Forkable-Test-Anvil: `docker compose up`.
+# No secrets to prepare first: docker-entrypoint.sh generates and persists them in the
+# `anvil-data` volume on first run, then prints the admin username and where to find
+# the password. See docs/docker.md for configuration, PostgreSQL and the demo shop.
+x-anvil-env: &anvil-env
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-127.0.0.1,localhost}
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+  # Four slashes: an absolute path inside the `anvil-data` volume, so the database
+  # survives `docker compose down` and image rebuilds (three slashes would be
+  # relative to /app, which is not the mounted volume and is not persisted).
+  DATABASE_URL: ${DATABASE_URL:-sqlite:////data/anvil.sqlite3}
+  ANVIL_ADMIN_USERNAME: ${ANVIL_ADMIN_USERNAME:-admin}
+
+services:
+  # Runs once per `docker compose up`: migrates the database and creates the first
+  # admin account (safe to run again; it skips both if already done). web and worker
+  # wait for this to finish so they never race it or each other over the database.
+  migrate:
+    build: .
+    image: forkable-test-anvil
+    command: ["migrate"]
+    environment: *anvil-env
+    volumes:
+      - anvil-data:/data
+
+  web:
+    build: .
+    image: forkable-test-anvil
+    command: ["web"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment: *anvil-env
+    volumes:
+      - anvil-data:/data
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  worker:
+    build: .
+    image: forkable-test-anvil
+    command: ["worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment: *anvil-env
+    volumes:
+      - anvil-data:/data
+    restart: unless-stopped
+
+  # Optional: a small shop to practice against, with its 5 planted bugs switched on.
+  # Start it with: docker compose --profile demo up
+  demo:
+    build: .
+    image: forkable-test-anvil
+    command: ["demo", "--bugs"]
+    profiles: ["demo"]
+    ports:
+      - "8765:8765"
+    restart: unless-stopped
+
+volumes:
+  anvil-data:

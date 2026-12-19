@@ -1,0 +1,41 @@
+# Keep the build context small and never ship local secrets or data into the image.
+.git/
+.github/
+
+# --- secrets: never bake into an image layer ---
+.env
+.env.*
+!.env.example
+
+# --- local data: database, screenshots, traces ---
+var/
+media/
+staticfiles/
+*.sqlite3
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Playwright output ---
+test-results/
+playwright-report/
+trace.zip
+
+# --- editors and OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

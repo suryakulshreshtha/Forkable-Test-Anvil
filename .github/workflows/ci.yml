@@ -93,7 +93,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Build the image
-        run: docker compose build
+        run: |
+          set -o pipefail
+          docker compose build --progress plain 2>&1 | tee build.log
       - name: Start the stack (builds the admin account on first boot)
         run: docker compose up --detach
       - name: The web app answers
@@ -110,6 +112,17 @@ jobs:
       - name: Logs (always, for visibility)
         if: always()
         run: docker compose logs
+      # Job logs are only visible to signed-in users; an annotation shows on the run page.
+      - name: Put the failure on the run page
+        if: failure()
+        run: |
+          {
+            echo "--- docker compose build (last lines) ---"
+            tail -n 60 build.log 2>/dev/null || echo "(no build output)"
+            echo "--- container logs (last lines) ---"
+            docker compose logs --no-color --tail 40 2>&1
+          } > failure.txt
+          python3 -c "import sys; t = open('failure.txt', encoding='utf-8', errors='replace').read()[-8000:]; print('::error title=Docker build or smoke test failed::' + t.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))"
       - name: Tear down
         if: always()
         run: docker compose down --volumes

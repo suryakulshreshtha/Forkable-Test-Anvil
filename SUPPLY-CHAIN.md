@@ -65,6 +65,11 @@ Publishers are copied from each package's own metadata.
 
 Print what is installed in your environment: `python scripts/check_supply_chain.py --report`.
 
+The check covers the packages installed into the environment it runs in (its site-packages, which is
+your virtual environment's). A package that is only visible from somewhere else on `sys.path`, such as
+a tool pre-installed on a CI runner, did not come from this project's requirements: the check lists it
+by name and location as "Not checked" (and as a warning on GitHub Actions) rather than failing on it.
+
 ## 🌐 Bundled browser files
 
 | File | Package | Publisher | License |

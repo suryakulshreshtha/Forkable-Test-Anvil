@@ -18,6 +18,27 @@ def test_this_environment_passes_the_policy():
     assert checker.check(policy, checker.installed()) == []
 
 
+def test_packages_visible_from_outside_the_environment_are_reported_not_failed(tmp_path, monkeypatch):
+    """Reproduces the Windows runner, whose pre-installed pipx shows up on sys.path inside a venv."""
+    dist_info = tmp_path / "pipx-1.7.1.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text("Metadata-Version: 2.1\nName: pipx\nVersion: 1.7.1\n", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    checker = load_checker()
+    policy = json.loads((ROOT / "supply-chain" / "policy.json").read_text())
+
+    assert "pipx" not in checker.installed()
+    assert checker.outside_environment()["pipx"] == str(tmp_path)
+    assert checker.check(policy, checker.installed()) == []
+
+
+def test_unreviewed_message_says_where_the_package_is():
+    checker = load_checker()
+    policy = json.loads((ROOT / "supply-chain" / "policy.json").read_text())
+    problems = checker.check(policy, {"left-pad-py": {"location": "/somewhere/site-packages"}})
+    assert "UNREVIEWED package installed: left-pad-py (at /somewhere/site-packages)" in problems[0]
+
+
 def test_denied_and_unreviewed_packages_are_caught():
     checker = load_checker()
     policy = json.loads((ROOT / "supply-chain" / "policy.json").read_text())

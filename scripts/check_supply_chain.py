@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import site
 import sys
-from importlib.metadata import distributions
+import sysconfig
+from importlib.metadata import Distribution, distributions
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,19 +30,44 @@ def normalize(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
+def environment_paths() -> list[str]:
+    """Where this Python environment installs packages: its site-packages, plus the user
+    site-packages when Python itself imports from there (never inside a virtual environment)."""
+    paths = {sysconfig.get_path("purelib"), sysconfig.get_path("platlib")}
+    if site.ENABLE_USER_SITE:
+        paths.add(site.getusersitepackages())
+    return sorted(p for p in paths if p)
+
+
+def _name(dist: Distribution) -> str:
+    return normalize(dist.metadata["Name"] or "")
+
+
 def installed() -> dict[str, dict]:
+    """Packages installed into this environment, the ones its requirements files put there.
+
+    Packages that are only visible on sys.path from somewhere else (a tool pre-installed on a
+    CI runner, for example) are not part of this environment; see outside_environment().
+    """
     found: dict[str, dict] = {}
-    for dist in distributions():
+    for dist in distributions(path=environment_paths()):
         meta = dist.metadata
-        name = normalize(meta["Name"] or "")
+        name = _name(dist)
         if not name:
             continue
         found[name] = {
             "version": dist.version,
             "author": (meta.get("Author") or meta.get("Author-email") or "").strip()[:80],
             "license": (meta.get("License-Expression") or meta.get("License") or "").strip()[:40],
+            "location": str(dist.locate_file("")),
         }
     return found
+
+
+def outside_environment() -> dict[str, str]:
+    """Packages importable here that this environment did not install, mapped to where they live."""
+    inside = installed()
+    return {name: str(dist.locate_file("")) for dist in distributions() if (name := _name(dist)) and name not in inside}
 
 
 def check(policy: dict, packages: dict[str, dict], root: Path = ROOT) -> list[str]:
@@ -56,7 +84,9 @@ def check(policy: dict, packages: dict[str, dict], root: Path = ROOT) -> list[st
         elif any(p.search(name) for p in patterns):
             problems.append(f"DENIED by name pattern: {name}")
         elif name not in allowed:
-            problems.append(f"UNREVIEWED package installed: {name} - review it and add it to {POLICY.name}")
+            where = packages[name].get("location")
+            at = f" (at {where})" if where else ""
+            problems.append(f"UNREVIEWED package installed: {name}{at} - review it and add it to {POLICY.name}")
     for rel_path in policy.get("vendored_browser_files", {}):
         if not (root / rel_path).is_file():
             problems.append(f"Missing vendored file listed in policy: {rel_path}")
@@ -94,6 +124,12 @@ def main() -> int:
         print(report(policy, packages))
         return 0
     problems = check(policy, packages)
+    strays = outside_environment()
+    if strays:
+        listing = ", ".join(f"{name} ({where})" for name, where in sorted(strays.items()))
+        print(f"ℹ️ Not checked: {len(strays)} package(s) importable from outside this environment: {listing}")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::warning title=Packages from outside the environment::{listing}")
     if problems:
         print("❌ Supply-chain check failed:")
         for problem in problems:

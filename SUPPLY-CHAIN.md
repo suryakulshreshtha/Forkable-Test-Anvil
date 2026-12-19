@@ -70,6 +70,18 @@ your virtual environment's). A package that is only visible from somewhere else 
 a tool pre-installed on a CI runner, did not come from this project's requirements: the check lists it
 by name and location as "Not checked" (and as a warning on GitHub Actions) rather than failing on it.
 
+## 🛠️ CI-only tools and GitHub Actions
+
+These run only on GitHub's runners, never in the app. Each is pinned: the actions to a full
+commit SHA (Dependabot bumps the SHA and the version comment together), zizmor to an exact
+version run with `pipx run`.
+
+| Tool | Version | Publisher | License | Why |
+|---|---|---|---|---|
+| actions/checkout | v7.0.1 (`3d3c42e`) | GitHub | MIT | Checks out the repository, with `persist-credentials: false` |
+| actions/setup-python | v6.3.0 (`ece7cb0`) | GitHub | MIT | Installs Python on the runner |
+| zizmor | 1.33.1 | zizmor project (zizmorcore) | MIT | Fails the build on unpinned actions, template injection or leaked credentials in workflows |
+
 ## 🌐 Bundled browser files
 
 | File | Package | Publisher | License |

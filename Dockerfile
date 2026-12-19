@@ -16,7 +16,12 @@ RUN pip install -r requirements.txt -r requirements-postgres.txt
 
 # Chromium's system libraries need root and apt; the browser binary itself does not,
 # and is installed after switching users below so the non-root user owns its cache.
-RUN python -m playwright install-deps chromium
+# Playwright's bundled Node.js links libatomic.so.1, which the slim image leaves out,
+# and install-deps runs that Node.js, so libatomic1 has to be there first.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && python -m playwright install-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY . .
 RUN chmod +x docker-entrypoint.sh

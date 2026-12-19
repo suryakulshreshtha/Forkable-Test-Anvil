@@ -188,3 +188,45 @@ def test_new_bug_gets_evidence_attached(failed_result, monkeypatch):
     monkeypatch.setattr(ado_module, "client_for_workspace", lambda ws: FakeAdo())
     link = bugs.file_bug(failed_result, "ado", None)
     assert link.external_id == "5" and link.attachments == 2 and len(attached) == 2
+
+
+class FakeJira:
+    def __init__(self, issues, children=()):
+        self.issues = {i.key: i for i in issues}
+        self.children = list(children)
+        self.searches = []
+
+    def get_issue(self, key):
+        return self.issues[key]
+
+    def search(self, jql, limit=50):
+        self.searches.append(jql)
+        return self.children
+
+
+def test_an_epic_brings_its_child_stories(monkeypatch):
+    from anvil.planning.ingest import fetch_jira_requirements
+
+    epic = jira_module.JiraIssue("KAN-5", "Checkout", "Epic text", issue_type="Epic")
+    story = jira_module.JiraIssue("KAN-6", "Pay by card", "As a shopper I pay by card", issue_type="Story")
+    fake = FakeJira([epic], children=[story])
+    monkeypatch.setattr(jira_module, "client_for_workspace", lambda workspace: fake)
+    refs = [ref for ref, _, _ in fetch_jira_requirements(None, "https://x.atlassian.net/browse/KAN-5")]
+    assert refs == ["KAN-5", "KAN-6"] and fake.searches == ["parent = KAN-5 ORDER BY key"]
+
+
+def test_a_story_does_not_search_for_children(monkeypatch):
+    from anvil.planning.ingest import fetch_jira_requirements
+
+    fake = FakeJira([jira_module.JiraIssue("KAN-6", "Pay", "text", issue_type="Story")])
+    monkeypatch.setattr(jira_module, "client_for_workspace", lambda workspace: fake)
+    assert [r for r, _, _ in fetch_jira_requirements(None, "KAN-6")] == ["KAN-6"] and fake.searches == []
+
+
+def test_a_saved_filter_link_runs_the_filter(monkeypatch):
+    from anvil.planning.ingest import fetch_jira_requirements
+
+    fake = FakeJira([], children=[jira_module.JiraIssue("KAN-9", "Search", "text")])
+    monkeypatch.setattr(jira_module, "client_for_workspace", lambda workspace: fake)
+    refs = fetch_jira_requirements(None, "https://x.atlassian.net/issues/?filter=10001")
+    assert [r for r, _, _ in refs] == ["KAN-9"] and fake.searches == ["filter = 10001"]

@@ -86,6 +86,10 @@ def parse_jira_reference(text: str) -> dict:
         {"kind": "board", "id": 7}
         {"kind": "sprint", "id": 31}
         {"kind": "jql", "jql": "project = KAN AND sprint in openSprints()"}
+        {"kind": "filter", "id": 10001}
+
+    A saved-filter link (``...?filter=10001``) becomes a filter reference. An epic is
+    an ordinary issue reference; ``fetch_jira_requirements`` adds its child issues.
     """
     text = (text or "").strip()
     if not text:
@@ -98,6 +102,11 @@ def parse_jira_reference(text: str) -> dict:
                 return {"kind": "issue", "key": query[name][0].upper()}
         if "jql" in query:
             return {"kind": "jql", "jql": query["jql"][0]}
+        saved = query.get("filter", [""])[0]
+        if saved.isdigit():
+            return {"kind": "filter", "id": int(saved)}
+        if saved:
+            raise URLValidationError("That Jira filter link has no filter number. Copy the link of a saved filter.")
         sprint = re.search(r"sprint=(\d+)", parsed.query)
         if sprint:
             return {"kind": "sprint", "id": int(sprint.group(1))}

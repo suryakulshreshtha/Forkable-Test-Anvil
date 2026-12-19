@@ -24,7 +24,7 @@ Point it at a website and your requirements (typed text, PDF, Word, Excel, Jira 
 
 | Step | What happens | Where |
 |---|---|---|
-| 📥 **Plan** | Pull requirements from pasted text, `.pdf` `.docx` `.xlsx` `.csv` `.md` `.txt` files, Jira issues/boards/sprints/JQL or Azure DevOps work items/queries | New plan |
+| 📥 **Plan** | Pull requirements from pasted text, `.pdf` `.docx` `.xlsx` `.csv` `.md` `.txt` files, Jira issues/epics/boards/sprints/filters/JQL or Azure DevOps work items/queries | New plan |
 | 🧠 **Generate** | Built-in rules (offline, no account) or an approved AI model writes test cases. The live page is opened first so element names are real | Plan page |
 | 🧹 **Review** | Every case is checked by 10 quality rules. Cases that cannot pass honestly are blocked from approval. Unknowns become questions, not guesses | Case editor |
 | ▶️ **Execute** | Approved cases run in Chromium with Playwright: real assertions, no fixed sleeps, a fresh browser context per case, safe host allow-list | Runs |

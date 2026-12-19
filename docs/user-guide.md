@@ -46,7 +46,7 @@ Use the admin account created by `bootstrap.py`. New colleagues get accounts at 
 | Target URL | The site under test, e.g. `http://127.0.0.1:8765`. **Use a test or staging site, never production.** |
 | Requirements (paste text) | User stories, acceptance criteria, anything. Lines starting with `-`, `1.`, `AC1:`, `Given/When/Then` become traceable draft cases. |
 | Requirement files | Any mix of `.pdf` `.docx` `.xlsx` `.csv` `.md` `.txt` (scanned PDFs need selectable text) |
-| Jira | One per line: `KAN-12`, an issue URL, a board URL, a sprint URL, or a JQL query |
+| Jira | One per line: `KAN-12`, an issue URL, an epic (its child issues come too), a board URL, a sprint URL, a saved-filter URL (`...?filter=10001`), or a JQL query |
 | Azure DevOps | One per line: `1234`, a work item URL, a saved query URL, or a WIQL query starting with `SELECT` |
 | Instructions | What to focus on or avoid |
 | Open the target page first | Recommended. The generator reads the page's accessibility tree so element names in steps are real. |

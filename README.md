@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/suryakulshreshtha/Forkable-Test-Anvil/actions/workflows/ci.yml"><img src="https://github.com/suryakulshreshtha/Forkable-Test-Anvil/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <a href="docs/testing.md#-coverage"><img src="https://img.shields.io/badge/coverage-72%25-yellow" alt="Test coverage: 72%"></a>
+  <a href="docs/testing.md#-coverage"><img src="https://img.shields.io/badge/coverage-73%25-yellow" alt="Test coverage: 73%"></a>
 </p>
 
 > The coverage badge is a static image, not a live number from CI — it is the measurement

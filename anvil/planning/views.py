@@ -13,6 +13,7 @@ from anvil.ai.schema import ACTIONS, CHECKS, TARGET_BY, THROTTLE_PROFILES
 from anvil.core.activity import log_activity
 from anvil.core.permissions import has_role, require_role
 from anvil.core.queue import enqueue
+from anvil.core.redirects import safe_next
 from anvil.execution.codegen import case_function, export_plan
 from anvil.execution.engine import describe_step
 from anvil.integrations.http import IntegrationError
@@ -316,7 +317,7 @@ def case_set_status(request, pk: int, status: str):
     else:
         raise Http404
     log_activity(request.workspace, request.user, f"case.{status}", f"{case.key} -> {status}", case)
-    return redirect(request.POST.get("next") or case.plan.get_absolute_url())
+    return redirect(safe_next(request, case.plan.get_absolute_url()))
 
 
 @require_role("viewer")

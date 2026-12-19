@@ -221,3 +221,42 @@ def test_evidence_of_another_workspace_is_not_served(client_for, workspace):
     run = Run.objects.create(workspace=other, plan=other_plan, base_url="http://x.test")
     response = client_for("admin").get(reverse("evidence", args=[f"run-{run.pk}/TC-001/failure.png"]))
     assert response.status_code == 404
+
+
+def test_evidence_path_cannot_climb_into_another_workspaces_run(client_for, workspace, settings, tmp_path):
+    from anvil.core.models import Workspace, WorkspaceSettings
+    from anvil.execution.models import Run
+
+    settings.MEDIA_ROOT = tmp_path
+    mine_plan = TestPlan.objects.create(workspace=workspace, title="Mine", target_url="http://mine.test")
+    mine = Run.objects.create(workspace=workspace, plan=mine_plan, base_url="http://mine.test")
+    other = Workspace.objects.create(name="Other", slug="other")
+    WorkspaceSettings.objects.create(workspace=other)
+    other_plan = TestPlan.objects.create(workspace=other, title="X", target_url="http://x.test")
+    theirs = Run.objects.create(workspace=other, plan=other_plan, base_url="http://x.test")
+    for run in (mine, theirs):
+        folder = tmp_path / "evidence" / f"run-{run.pk}" / "TC-001"
+        folder.mkdir(parents=True)
+        (folder / "failure.png").write_bytes(b"\x89PNG secret of run %d" % run.pk)
+
+    client = client_for("admin")
+    assert client.get(f"/evidence/run-{mine.pk}/TC-001/failure.png").status_code == 200
+    for sneaky in (
+        f"/evidence/run-{mine.pk}/../run-{theirs.pk}/TC-001/failure.png",
+        f"/evidence/run-{mine.pk}/%2E%2E/run-{theirs.pk}/TC-001/failure.png",
+        f"/evidence/run-{mine.pk}/TC-001/../../run-{theirs.pk}/TC-001/failure.png",
+    ):
+        response = client.get(sneaky)
+        assert response.status_code == 404, sneaky
+
+
+@pytest.mark.parametrize("next_url", ["https://evil.example/phish", "//evil.example/phish", "javascript:alert(1)"])
+def test_forms_never_redirect_off_site(client_for, workspace, next_url):
+    client = client_for("viewer")
+    response = client.post(reverse("switch_workspace"), {"workspace": workspace.pk, "next": next_url})
+    assert response.status_code == 302 and response["Location"] == reverse("dashboard")
+
+
+def test_forms_still_return_to_a_page_on_this_site(client_for, workspace):
+    response = client_for("viewer").post(reverse("switch_workspace"), {"workspace": workspace.pk, "next": "/runs/"})
+    assert response.status_code == 302 and response["Location"] == "/runs/"

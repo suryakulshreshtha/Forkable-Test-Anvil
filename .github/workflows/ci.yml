@@ -79,6 +79,10 @@ jobs:
         if: runner.os != 'Linux'
         run: python -m playwright install chromium
       - name: Run all tests, including real-browser quality gates
+        if: matrix.os != 'ubuntu-latest' || matrix.python != '3.13'
         run: python -m pytest
+      - name: Run all tests with coverage (gates on the measured baseline)
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: python -m pytest --cov=anvil --cov=config --cov=demo_target --cov=scripts --cov-report=term-missing
       - name: Supply-chain policy on this OS
         run: python scripts/check_supply_chain.py

@@ -28,9 +28,33 @@ Browser tests are skipped automatically, with the reason, when no browser can be
 | Lint | `ruff check .` |
 | Fix what can be fixed automatically | `ruff check . --fix` |
 | Format | `ruff format .` |
+| Type check | `mypy` (needs `DJANGO_SETTINGS_MODULE=config.settings_test`) |
 | Supply-chain policy | `python scripts/check_supply_chain.py` |
 | Show installed packages and publishers | `python scripts/check_supply_chain.py --report` |
 | Migrations match models | macOS: `DJANGO_SETTINGS_MODULE=config.settings_test python manage.py makemigrations --check --dry-run` |
+
+Running `pre-commit install` once makes the lint and format checks run automatically on
+`git commit`, on the files you changed; see [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## 📊 Coverage
+
+```bash
+python -m pytest --cov=anvil --cov=config --cov=demo_target --cov=scripts --cov-report=term-missing
+```
+
+`pyproject.toml`'s `[tool.coverage.*]` sections set the scope (`anvil`, `config`, `demo_target`,
+`scripts`; migrations excluded) and a `fail_under = 70`, which is what the suite actually measures
+today, not an aspirational number. Lines marked `# pragma: no cover` (a handful of
+can't-happen branches and last-resort safety nets) are excluded on purpose.
+
+CI runs this on the `ubuntu-latest` / Python 3.13 leg of the test matrix only (the full test
+command, unchanged, still runs on every OS and Python version); one leg is enough to enforce the
+floor without multiplying the chance that an unrelated, OS-specific branch nudges the number
+below 70% on a platform that isn't actually missing any tests.
+
+The README's coverage badge is a static image with the last number measured this way; it does
+not update itself, so re-measure and edit the badge's text by hand (see
+[README.md](../README.md)) whenever coverage moves meaningfully.
 
 ## 🗂️ What is tested where
 
@@ -60,5 +84,5 @@ Browser tests are skipped automatically, with the reason, when no browser can be
 
 | Job | Steps |
 |---|---|
-| Lint | supply-chain check, `ruff check`, `ruff format --check`, migrations check |
-| Tests | macOS, Windows and Ubuntu × Python 3.12 and 3.13: install, Playwright Chromium, full `pytest`, supply-chain check |
+| Lint | supply-chain check, `ruff check`, `ruff format --check`, `mypy`, migrations check |
+| Tests | macOS, Windows and Ubuntu × Python 3.12 and 3.13: install, Playwright Chromium, full `pytest`, supply-chain check; the Ubuntu/3.13 leg also runs with coverage and fails under 70% |

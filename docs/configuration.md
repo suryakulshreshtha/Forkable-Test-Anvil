@@ -16,7 +16,11 @@ All machine-specific settings live in the **`.env`** file in the project folder.
 | `DJANGO_SECRET_KEY` | generated | Signs sessions and forms. Keep secret. Changing it signs everyone out. |
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost` | Comma-separated host names the app answers to, e.g. `anvil.example.com` |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | empty | Needed behind HTTPS on a server, e.g. `https://anvil.example.com` |
-| `ANVIL_SESSION_HOURS` | `12` | How long a sign-in lasts |
+| `ANVIL_SESSION_HOURS` | `12` | Longest a sign-in lasts without *Keep me signed in*; it also ends when the browser closes |
+| `ANVIL_REMEMBER_ME_DAYS` | `14` | How long a sign-in lasts when *Keep me signed in* is ticked |
+| `ANVIL_LOGIN_MAX_FAILURES` | `5` | Failed sign-ins allowed for one username from one address (ten times as many from one address in total) before sign-in pauses. `0` turns the limit off |
+| `ANVIL_LOGIN_LOCKOUT_MINUTES` | `15` | How long sign-in pauses after too many failures, and the window failures are counted in |
+| `ANVIL_CSP` | `true` | Sends a Content Security Policy that allows scripts only from this server. Set `false` only if a proxy or add-on of yours injects scripts |
 | `ANVIL_TIME_ZONE` | `UTC` | Time zone for dates shown in the app, e.g. `Europe/London`, `Asia/Kolkata`, `America/New_York` |
 | `ANVIL_LOG_LEVEL` | `INFO` | `DEBUG` for more detail while troubleshooting |
 

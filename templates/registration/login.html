@@ -3,17 +3,19 @@
 {% block public %}
 <main class="login-wrap">
   <div class="card login-card">
+    <button type="button" class="btn btn-ghost btn-sm login-theme" data-theme-toggle aria-label="Switch light or dark mode">🌓</button>
     <div class="login-brand">
       <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--accent)"/><path d="M6 12h17c0 3-2 5-5 5h-1v4h4v3H11v-3h4v-4c-5 0-9-2-9-5z" fill="#fff"/></svg>
       <div><h1>Forkable-Test-Anvil</h1><p class="muted">Plan, generate, run and track web tests</p></div>
     </div>
-    {% if form.errors %}<div class="msg msg-error" role="alert">Your username and password didn't match. Please try again.</div>{% endif %}
+    {% if locked_message %}<div class="msg msg-error" role="alert">{{ locked_message }}</div>{% elif form.errors %}<div class="msg msg-error" role="alert">Your username and password didn't match. Please try again.</div>{% endif %}
     <form method="post" action="{% url 'login' %}" class="stack">
       {% csrf_token %}
       <label for="id_username">Username</label>
       <input id="id_username" name="username" autocomplete="username" autofocus required>
       <label for="id_password">Password</label>
       <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+      <label class="check small"><input type="checkbox" name="remember" value="1"> Keep me signed in</label>
       <input type="hidden" name="next" value="{{ next }}">
       <button class="btn btn-primary" type="submit">Sign in</button>
     </form>

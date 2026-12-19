@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
 
 from anvil.core.dburl import parse_database_url
 from anvil.core.env import env_bool, env_int, env_list, env_str, load_env_file
@@ -35,6 +36,9 @@ class AnvilSettings(TypedDict):
     AI_TIMEOUT_SECONDS: int
     HTTP_TIMEOUT_SECONDS: int
     MAX_CASES_PER_PLAN: int
+    LOGIN_MAX_FAILURES: int
+    LOGIN_LOCKOUT_MINUTES: int
+    REMEMBER_ME_DAYS: int
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -70,6 +74,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "anvil.core.middleware.WorkspaceMiddleware",
 ]
 
@@ -121,6 +126,22 @@ SESSION_COOKIE_AGE = env_int("ANVIL_SESSION_HOURS", 12) * 3600
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+# Content Security Policy: scripts only from this server (no inline or third-party
+# scripts), no plugins, no framing, and forms only post back here. Styles allow inline
+# because htmx and Chart.js set styles at run time. ANVIL_CSP=false switches it off.
+if env_bool("ANVIL_CSP", True):
+    SECURE_CSP = {
+        "default-src": [CSP.SELF],
+        "script-src": [CSP.SELF],
+        "style-src": [CSP.SELF, CSP.UNSAFE_INLINE],
+        "img-src": [CSP.SELF, "data:"],
+        "font-src": [CSP.SELF],
+        "connect-src": [CSP.SELF],
+        "object-src": [CSP.NONE],
+        "base-uri": [CSP.SELF],
+        "form-action": [CSP.SELF],
+        "frame-ancestors": [CSP.NONE],
+    }
 if not DEBUG:
     SESSION_COOKIE_SECURE = env_bool("ANVIL_SECURE_COOKIES", True)
     CSRF_COOKIE_SECURE = env_bool("ANVIL_SECURE_COOKIES", True)
@@ -161,6 +182,14 @@ ANVIL: AnvilSettings = {
     "AI_TIMEOUT_SECONDS": env_int("ANVIL_AI_TIMEOUT_SECONDS", 120),
     "HTTP_TIMEOUT_SECONDS": env_int("ANVIL_HTTP_TIMEOUT_SECONDS", 30),
     "MAX_CASES_PER_PLAN": env_int("ANVIL_MAX_CASES_PER_PLAN", 60),
+    # Sign-in protection: after this many failed attempts for one username from one
+    # address (or ten times as many from one address), sign-in waits LOCKOUT minutes.
+    # 0 turns the limit off. Counts live in Django's cache, so with several server
+    # processes configure a shared cache (see docs/deployment.md).
+    "LOGIN_MAX_FAILURES": env_int("ANVIL_LOGIN_MAX_FAILURES", 5),
+    "LOGIN_LOCKOUT_MINUTES": env_int("ANVIL_LOGIN_LOCKOUT_MINUTES", 15),
+    # "Keep me signed in" keeps the session this long; otherwise it ends with the browser.
+    "REMEMBER_ME_DAYS": env_int("ANVIL_REMEMBER_ME_DAYS", 14),
 }
 
 if not ANVIL["VAULT_KEY"] and not os.environ.get("ANVIL_ALLOW_MISSING_VAULT_KEY"):

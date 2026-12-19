@@ -12,6 +12,12 @@
     try { localStorage.setItem("anvil-theme", next); } catch (e) { /* storage may be blocked */ }
   });
 
+  // <select data-auto-submit> sends its form as soon as the choice changes.
+  document.addEventListener("change", function (event) {
+    var field = event.target;
+    if (field.matches && field.matches("select[data-auto-submit]") && field.form) field.form.submit();
+  });
+
   // Ask before destructive actions: <button data-confirm="Delete?">.
   document.addEventListener("submit", function (event) {
     var button = event.submitter;

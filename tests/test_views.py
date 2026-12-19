@@ -311,3 +311,13 @@ def test_pass_rate_leaves_out_failures_confirmed_as_test_problems(client_for, pl
     assert client_for("viewer").get(run.get_absolute_url()).context["pass_rate"] == 100
     assert pass_rate([("failed", Cause.PRODUCT_BUG), ("passed", "")]) == 50
     assert pass_rate([("blocked", ""), ("error", "")]) is None
+
+
+def test_pages_send_a_content_security_policy_without_inline_scripts(client_for):
+    response = client_for("viewer").get(reverse("dashboard"))
+    policy = response["Content-Security-Policy"]
+    assert "script-src 'self'" in policy and "'unsafe-inline'" not in policy.split("script-src")[1].split(";")[0]
+    assert "frame-ancestors 'none'" in policy and "object-src 'none'" in policy
+    html = response.content.decode()
+    assert " onchange=" not in html and " onclick=" not in html
+    assert "<script>" not in html  # every script is a file; the chart data block is JSON, not code

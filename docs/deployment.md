@@ -19,6 +19,7 @@ For one person, `python scripts/dev.py` is all you need. For a team on a shared 
 | 11 | Limit target hosts | Settings → 🛡️ Execution safety: list only test/staging hosts |
 | 12 | Back up data | Database dumps plus the `ANVIL_DATA_DIR` folder (screenshots, traces) |
 | 13 | Turn on HSTS once HTTPS works | `ANVIL_HSTS_SECONDS=31536000` |
+| 14 | Know how sign-in limits are counted | Failed sign-ins are counted in Django's in-memory cache, so each web server process counts on its own and a restart resets the counts. With several processes the real limit is the per-process limit times the number of processes; set `CACHES` to a shared cache in your settings if you need one exact limit |
 
 ## 🔁 Upgrading
 

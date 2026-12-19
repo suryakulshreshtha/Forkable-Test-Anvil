@@ -143,4 +143,4 @@ Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.m
 
 ## 📄 License
 
-[MIT](LICENSE) © 2026 anti errorist
+[MIT](LICENSE) © 2026 Anti Errorist

@@ -11,6 +11,16 @@ pip install -r requirements-dev.txt
 python -m playwright install chromium
 ```
 
+Optional but recommended: run the lint and format checks automatically before each commit.
+
+```bash
+pre-commit install
+```
+
+This runs `ruff check` and `ruff format` on the files you changed, so a lint or formatting
+problem is caught before you push rather than in CI. Run it over everything at once with
+`pre-commit run --all-files`.
+
 ## 🔁 Workflow
 
 1. Create a branch from `main`: `git switch -c feat/short-description`.

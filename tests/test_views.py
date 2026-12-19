@@ -260,3 +260,34 @@ def test_forms_never_redirect_off_site(client_for, workspace, next_url):
 def test_forms_still_return_to_a_page_on_this_site(client_for, workspace):
     response = client_for("viewer").post(reverse("switch_workspace"), {"workspace": workspace.pk, "next": "/runs/"})
     assert response.status_code == 302 and response["Location"] == "/runs/"
+
+
+def test_one_approved_case_can_run_on_its_own_with_its_session_kept(client_for, plan, case):
+    from anvil.execution.models import Run
+
+    other = TestCase.objects.create(plan=plan, workspace=plan.workspace, key="TC-002", title="Other", steps=case.steps)
+    TestCase.objects.filter(pk__in=[case.pk, other.pk]).update(status=CaseStatus.APPROVED)
+    client = client_for("engineer")
+    response = client.post(reverse("run_plan", args=[plan.pk]), {"case": case.pk, "keep_session": "1"})
+    run = Run.objects.get()
+    assert response.status_code == 302 and response["Location"] == run.get_absolute_url()
+    assert run.case_keys == ["TC-001"] and run.keep_session is True
+    Run.objects.filter(pk=run.pk).update(status="finished")  # "Run again" shows once the run is over
+    page = client.get(run.get_absolute_url()).content.decode()
+    assert "only TC-001" in page and f'name="case" value="{case.pk}"' in page  # "Run again" repeats just this case
+
+
+def test_a_case_that_is_not_approved_cannot_run_on_its_own(client_for, plan, case):
+    from anvil.execution.models import Run
+
+    response = client_for("engineer").post(reverse("run_plan", args=[plan.pk]), {"case": case.pk})
+    assert response.status_code == 302 and not Run.objects.exists()
+
+
+def test_a_full_run_still_covers_every_approved_case(client_for, plan, case):
+    from anvil.execution.models import Run
+
+    TestCase.objects.filter(pk=case.pk).update(status=CaseStatus.APPROVED)
+    client_for("engineer").post(reverse("run_plan", args=[plan.pk]))
+    run = Run.objects.get()
+    assert run.case_keys == [] and run.keep_session is False

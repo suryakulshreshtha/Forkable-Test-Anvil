@@ -20,19 +20,38 @@ from anvil.execution.threads import stream_from_thread
 from anvil.planning.models import CaseStatus, TestCase, TestPlan
 
 
-def start_run(plan: TestPlan, user, *, headless: bool | None = None) -> Run:
+def start_run(
+    plan: TestPlan,
+    user,
+    *,
+    headless: bool | None = None,
+    keep_session: bool = False,
+    cases: list[TestCase] | None = None,
+) -> Run:
+    """Queue a run of the plan's approved cases, or of only *cases* when given."""
     run = Run.objects.create(
         workspace=plan.workspace,
         plan=plan,
         base_url=plan.target_url,
         headless=settings.ANVIL["HEADLESS"] if headless is None else headless,
+        keep_session=keep_session,
+        case_keys=sorted(case.key for case in cases) if cases else [],
         browser_channel=settings.ANVIL["BROWSER_CHANNEL"],
         created_by=user,
     )
     run.job = enqueue("run_plan", {"run_id": run.pk}, workspace=plan.workspace)
     run.save(update_fields=["job"])
-    log_activity(plan.workspace, user, "run.queued", f"Queued run #{run.pk} of '{plan.title}'", run)
+    scope = f"{', '.join(run.case_keys)} in " if run.case_keys else ""
+    log_activity(plan.workspace, user, "run.queued", f"Queued run #{run.pk} of {scope}'{plan.title}'", run)
     return run
+
+
+def run_cases(run: Run):
+    """The approved cases this run covers, in key order."""
+    cases = run.plan.cases.filter(status=CaseStatus.APPROVED)
+    if run.case_keys:
+        cases = cases.filter(key__in=run.case_keys)
+    return cases.order_by("key")
 
 
 def fingerprint(case_key: str, failed_step: int | None, failure_kind: str, message: str) -> str:
@@ -88,12 +107,17 @@ def handle_run(job: Job) -> None:
     run.status = RunStatus.RUNNING
     run.started_at = timezone.now()
     run.save(update_fields=["status", "started_at"])
-    cases = list(run.plan.cases.filter(status=CaseStatus.APPROVED).order_by("key"))
+    cases = list(run_cases(run))
     data, secret_keys = run.plan.data_values()
     evidence_dir = Path(settings.MEDIA_ROOT) / "evidence" / f"run-{run.pk}"
     evidence_dir.mkdir(parents=True, exist_ok=True)
     options = engine_options(
-        run.workspace, run.base_url, evidence_dir, headless=run.headless, channel=run.browser_channel
+        run.workspace,
+        run.base_url,
+        evidence_dir,
+        headless=run.headless,
+        channel=run.browser_channel,
+        keep_session=run.keep_session,
     )
     by_key = {case.key: case for case in cases}
     specs = [CaseSpec(case.key, case.title, case.steps, data, secret_keys) for case in cases]

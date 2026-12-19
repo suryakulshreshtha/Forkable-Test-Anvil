@@ -23,6 +23,12 @@ class Run(models.Model):
     status = models.CharField(max_length=10, choices=RunStatus.choices, default=RunStatus.QUEUED)
     base_url = models.URLField()
     headless = models.BooleanField(default=True)
+    keep_session = models.BooleanField(
+        default=False, help_text="Cookies and local storage carry over from one case to the next."
+    )
+    case_keys = models.JSONField(
+        default=list, blank=True, help_text="Run only these approved cases; empty means all approved cases."
+    )
     browser_channel = models.CharField(max_length=20, blank=True)
     totals = models.JSONField(default=dict, blank=True)
     error = models.TextField(blank=True)

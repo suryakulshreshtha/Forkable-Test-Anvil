@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from anvil.core.activity import log_activity
 from anvil.core.permissions import require_role
 from anvil.execution.models import CaseResult, Cause, ResultStatus, Run, RunStatus, Tracker
-from anvil.execution.services import record_manual_result, start_run
+from anvil.execution.services import record_manual_result, run_cases, start_run
 from anvil.integrations.http import IntegrationError
 from anvil.planning.forms import ManualResultForm
 from anvil.planning.models import CaseStatus, TestPlan
@@ -27,14 +27,29 @@ def _result(request, pk: int) -> CaseResult:
 @require_role("engineer")
 @require_POST
 def run_plan(request, pk: int):
+    """Run the plan's approved cases, or one approved case when ``case`` is posted."""
     plan = get_object_or_404(TestPlan, pk=pk, workspace=request.workspace)
-    approved = plan.cases.filter(status=CaseStatus.APPROVED).count()
-    if not approved:
+    approved = plan.cases.filter(status=CaseStatus.APPROVED)
+    only = None
+    if request.POST.get("case"):
+        try:
+            case_pk = int(request.POST["case"])
+        except ValueError as exc:
+            raise Http404 from exc
+        case = get_object_or_404(plan.cases, pk=case_pk)
+        if case.status != CaseStatus.APPROVED:
+            messages.error(request, f"{case.key} is not approved yet, so it cannot run.")
+            return redirect(case)
+        only = [case]
+    count = len(only) if only else approved.count()
+    if not count:
         messages.error(request, "Approve at least one case before running the plan.")
         return redirect(plan)
     headless = request.POST.get("headed") != "1"
-    run = start_run(plan, request.user, headless=headless)
-    messages.success(request, f"Run #{run.pk} queued with {approved} approved case(s).")
+    keep_session = request.POST.get("keep_session") == "1"
+    run = start_run(plan, request.user, headless=headless, keep_session=keep_session, cases=only)
+    what = only[0].key if only else f"{count} approved case(s)"
+    messages.success(request, f"Run #{run.pk} queued with {what}.")
     return redirect(run)
 
 
@@ -47,11 +62,7 @@ def run_list(request):
 def _run_context(run: Run) -> dict:
     results = list(run.results.select_related("case").order_by("case__key"))
     done = {r.case_id for r in results}
-    pending = (
-        list(run.plan.cases.filter(status=CaseStatus.APPROVED).exclude(pk__in=done).order_by("key"))
-        if run.status in {RunStatus.QUEUED, RunStatus.RUNNING}
-        else []
-    )
+    pending = list(run_cases(run).exclude(pk__in=done)) if run.status in {RunStatus.QUEUED, RunStatus.RUNNING} else []
     totals = run.totals or {}
     decided = totals.get("passed", 0) + totals.get("failed", 0)
     return {
@@ -60,6 +71,12 @@ def _run_context(run: Run) -> dict:
         "pending": pending,
         "pass_rate": round(100 * totals.get("passed", 0) / decided) if decided else None,
         "live": run.status in {RunStatus.QUEUED, RunStatus.RUNNING},
+        # A one-case run is repeated as the same one case.
+        "rerun_case": (
+            run.plan.cases.filter(key=run.case_keys[0]).values_list("pk", flat=True).first()
+            if len(run.case_keys) == 1
+            else None
+        ),
     }
 
 

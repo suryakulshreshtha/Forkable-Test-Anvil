@@ -10,6 +10,7 @@
     {% if can_edit and counts.approved %}
     <form method="post" action="{% url 'run_plan' plan.pk %}" class="inline-form">{% csrf_token %}
       <label class="check small"><input type="checkbox" name="headed" value="1"> show browser</label>
+      <label class="check small" title="Cookies and local storage carry over from one case to the next, so a case can start already signed in"><input type="checkbox" name="keep_session" value="1"> keep session</label>
       <button class="btn btn-primary">▶️ Run {{ counts.approved }} approved</button></form>
     {% endif %}
     <a class="btn" href="{% url 'plan_export' plan.pk %}" title="Download approved cases as a pytest + Playwright file">⬇️ Export pytest</a>
@@ -50,7 +51,7 @@
   {% for category, cases in groups.items %}
   <h3 class="group-title">{{ category }} <span class="muted small">({{ cases|length }})</span></h3>
   <table class="table cases">
-    <thead><tr><th class="w-key">ID</th><th>Title</th><th>Type</th><th>Status</th><th>Lint</th><th>Synced</th></tr></thead>
+    <thead><tr><th class="w-key">ID</th><th>Title</th><th>Type</th><th>Status</th><th>Lint</th><th>Synced</th>{% if can_edit %}<th><span class="sr-only">Run</span></th>{% endif %}</tr></thead>
     <tbody>{% for case in cases %}
       <tr><td><a href="{{ case.get_absolute_url }}"><code>{{ case.key }}</code></a></td>
         <td><a href="{{ case.get_absolute_url }}">{{ case.title }}</a>
@@ -59,7 +60,8 @@
         <td>{% badge case.status case.get_status_display %}</td>
         <td class="small">{% if case.lint_errors %}<span class="badge badge-bad">{{ case.lint_errors|length }} error{{ case.lint_errors|length|pluralize }}</span>{% elif case.lint_warnings %}<span class="badge badge-warn">{{ case.lint_warnings|length }} warning{{ case.lint_warnings|length|pluralize }}</span>{% else %}<span class="badge badge-good">clean</span>{% endif %}</td>
         <td class="small">{% if case.external_refs.jira %}<a href="{{ case.external_refs.jira.url }}" target="_blank" rel="noopener">{{ case.external_refs.jira.key }}</a>{% endif %}
-          {% if case.external_refs.ado %}<a href="{{ case.external_refs.ado.url }}" target="_blank" rel="noopener">#{{ case.external_refs.ado.id }}</a>{% endif %}</td></tr>
+          {% if case.external_refs.ado %}<a href="{{ case.external_refs.ado.url }}" target="_blank" rel="noopener">#{{ case.external_refs.ado.id }}</a>{% endif %}</td>
+        {% if can_edit %}<td>{% if case.status == "approved" %}<form method="post" action="{% url 'run_plan' plan.pk %}">{% csrf_token %}<input type="hidden" name="case" value="{{ case.pk }}"><button class="btn btn-sm btn-ghost" aria-label="Run {{ case.key }} on its own">▶️ Run</button></form>{% endif %}</td>{% endif %}</tr>
     {% endfor %}</tbody>
   </table>
   {% empty %}<p class="muted">No cases yet.</p>{% endfor %}

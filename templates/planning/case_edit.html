@@ -8,6 +8,7 @@
     <p>{% badge case.status case.get_status_display %} <span class="muted small">origin: {{ case.origin }}{% if case.approved_by %} · approved by {{ case.approved_by.username }} {{ case.approved_at|date:"M j H:i" }}{% endif %}</span></p></div>
   <div class="head-actions">
     <a class="btn btn-sm" href="{% url 'case_script' case.pk %}" target="_blank" rel="noopener">🐍 View script</a>
+    {% if can_edit and case.status == "approved" %}<form method="post" action="{% url 'run_plan' case.plan.pk %}">{% csrf_token %}<input type="hidden" name="case" value="{{ case.pk }}"><button class="btn btn-sm">▶️ Run this case</button></form>{% endif %}
     {% if can_lead %}
       {% if case.status != "approved" %}<form method="post" action="{% url 'case_set_status' case.pk 'approved' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-good" {% if case.lint_errors %}disabled title="Fix lint errors first"{% endif %}>✅ Approve</button></form>{% endif %}
       {% if case.status != "rejected" %}<form method="post" action="{% url 'case_set_status' case.pk 'rejected' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-ghost">🚫 Reject</button></form>{% endif %}

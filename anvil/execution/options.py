@@ -12,7 +12,13 @@ from config.settings import AnvilSettings
 
 
 def engine_options(
-    workspace, base_url: str, evidence_dir: Path, *, headless: bool | None = None, channel: str | None = None
+    workspace,
+    base_url: str,
+    evidence_dir: Path,
+    *,
+    headless: bool | None = None,
+    channel: str | None = None,
+    keep_session: bool = False,
 ) -> EngineOptions:
     cfg: AnvilSettings = settings.ANVIL
     allowed = set(workspace.config.allowed_hosts()) | {host_of(base_url)}
@@ -28,4 +34,5 @@ def engine_options(
         trace_with_secrets=cfg["TRACE_WITH_SECRETS"],
         video_on_failure=cfg["VIDEO_ON_FAILURE"],
         allowed_hosts=allowed,
+        keep_session=keep_session,
     )

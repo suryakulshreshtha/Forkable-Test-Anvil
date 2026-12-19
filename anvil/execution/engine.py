@@ -23,7 +23,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin, urlparse
 
 from anvil.ai.schema import PLACEHOLDER, THROTTLE_PROFILES, placeholders_in
@@ -86,6 +86,11 @@ class EngineOptions:
     video_on_failure: bool = False
     allowed_hosts: set[str] | None = None
     viewport: tuple[int, int] = (1280, 800)
+    # Carry cookies and local storage from one case to the next (for example, stay
+    # signed in). Each case still gets its own context, trace and video; only the
+    # stored session state is handed on. Off by default: independent cases are the
+    # safer default, because one case's state cannot then change another's result.
+    keep_session: bool = False
 
 
 class CheckFailed(AssertionError):
@@ -243,6 +248,7 @@ class Engine:
         self.options = options
         self._playwright: Playwright | None = None
         self._browser: Browser | None = None
+        self._session_state: Any = None
 
     def __enter__(self) -> Engine:
         from playwright.sync_api import sync_playwright
@@ -328,6 +334,7 @@ class Engine:
         context = self._browser.new_context(
             viewport={"width": self.options.viewport[0], "height": self.options.viewport[1]},
             record_video_dir=str(case_dir / "video") if self.options.video_on_failure else None,
+            storage_state=self._session_state if self.options.keep_session else None,
         )
         tracing = self.options.trace_on_failure and (self.options.trace_with_secrets or not spec.secret_keys)
         if tracing:
@@ -428,6 +435,11 @@ class Engine:
             else:
                 context.tracing.stop()
         video = page.video
+        if self.options.keep_session:
+            try:
+                self._session_state = context.storage_state()
+            except PlaywrightError:
+                pass
         context.close()
         if video is not None:
             try:

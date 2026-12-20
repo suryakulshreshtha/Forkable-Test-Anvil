@@ -14,7 +14,11 @@ Then open <http://127.0.0.1:8000>.
 
 ![Sign-in page](images/login.png)
 
-Use the admin account created by `bootstrap.py`. New colleagues get accounts at **/admin/** (admins only) and are then added to a workspace under **⚙️ Settings → 👥 Members**.
+Use the admin account created by `bootstrap.py`. Tick **Keep me signed in** to stay signed in for 14 days (`ANVIL_REMEMBER_ME_DAYS`); without it, the session ends when the browser closes. After 5 wrong passwords for one username, sign-in pauses for 15 minutes. The 🌓 button in the corner switches to dark mode, here too:
+
+![Sign-in page in dark mode](images/login-dark.png)
+
+ New colleagues get accounts at **/admin/** (admins only) and are then added to a workspace under **⚙️ Settings → 👥 Members**.
 
 ### Roles
 
@@ -33,8 +37,8 @@ Use the admin account created by `bootstrap.py`. New colleagues get accounts at 
 |---|---|
 | Test plans / Test cases | Totals, with the number of approved cases |
 | Need clarification | Cases waiting for a person to answer a question |
-| Pass rate (approved cases) | Uses the **latest result of each approved case**. Blocked cases are left out, so missing data never looks like a product failure. |
-| Current state donut | Passed, failed, blocked, error and not run yet |
+| Pass rate (approved cases) | Uses the **latest result of each approved case**. Blocked cases, and failures a person confirmed as test, data or environment problems, are left out, so neither looks like a product failure. |
+| Current state donut | Passed, failed, test problem (confirmed not a product bug), blocked, error and not run yet |
 
 ## 3. ✨ Create a test plan
 
@@ -50,6 +54,10 @@ Use the admin account created by `bootstrap.py`. New colleagues get accounts at 
 | Azure DevOps | One per line: `1234`, a work item URL, a saved query URL, or a WIQL query starting with `SELECT` |
 | Instructions | What to focus on or avoid |
 | Open the target page first | Recommended. The generator reads the page's accessibility tree so element names in steps are real. |
+
+Jira takes an epic (its child stories come too) and a saved filter's link, alongside issues, boards, sprints and JQL:
+
+![Jira field with an epic and a saved filter](images/new-plan-jira.png)
 
 Press **🚀 Create plan and generate cases**. The worker does the rest; the page refreshes itself when done.
 
@@ -111,7 +119,7 @@ A case whose data is missing is **⛔ Blocked**, not failed, and says which key 
 
 ## 7. ▶️ Run
 
-Press **▶️ Run n approved** on the plan page. Tick **show browser** to watch it happen on your screen (local use only).
+Press **▶️ Run n approved** on the plan page. Tick **show browser** to watch it happen on your screen (local use only). Tick **keep session** to carry cookies and local storage from one case to the next, so a case can start already signed in; leave it off to keep cases independent. To run one approved case on its own, press **▶️ Run** on its row, or **▶️ Run this case** in the case editor.
 
 ![Finished run](images/run-finished.png)
 
@@ -123,6 +131,10 @@ Press **▶️ Run n approved** on the plan page. Tick **show browser** to watch
 | ⚠️ Error | The page could not load or the browser crashed — usually the environment, not the product |
 
 The screenshot above comes from the shop with `--bugs`: 5 planted bugs, 5 failures, each with a clear message.
+
+A one-case run says which case it covers, and **🔁 Run again** repeats just that case:
+
+![Run of one case](images/run-single-case.png)
 
 ## 8. 🔎 Read a result and triage it
 

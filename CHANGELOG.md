@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- 📸 `scripts/take_screenshots.py` retakes every screenshot in `docs/images` from the real app with demo data. The 7 screens that changed were retaken (sign-in, dashboard light and dark, new plan, approved plan, finished run, phone), and three new ones show *Keep me signed in* with dark mode, the Jira epic and filter field, and a one-case run.
+
 - ▶️ Run one approved case on its own from the plan page or the case editor; "Run again" repeats the same scope.
 - 🍪 *keep session* on a run hands cookies and local storage from one case to the next, so a case can start signed in. Off by default.
 - 🔑 *Keep me signed in* on the sign-in page (`ANVIL_REMEMBER_ME_DAYS`, default 14); without it the session ends with the browser. The light/dark switch is on the sign-in page too.

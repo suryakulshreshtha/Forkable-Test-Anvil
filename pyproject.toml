@@ -24,7 +24,7 @@ filterwarnings = ["ignore::DeprecationWarning:pypdf.*"]
 
 [tool.coverage.run]
 source = ["anvil", "config", "demo_target", "scripts"]
-omit = ["*/migrations/*"]
+omit = ["*/migrations/*", "scripts/take_screenshots.py"]  # drives a live app and browser; run by hand for docs
 
 [tool.coverage.report]
 # 70% matches what the suite actually measures today (see docs/testing.md

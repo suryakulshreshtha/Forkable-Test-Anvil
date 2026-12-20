@@ -21,7 +21,7 @@ Exported: {exported}
 Run them:
     pip install pytest playwright
     playwright install chromium
-    ANVIL_BASE_URL={base_url} pytest {filename} -v
+    ANVIL_BASE_URL={base_url_doc} pytest {filename} -v
 
 Test data is read from environment variables, for example ANVIL_DATA_USERNAME.
 """
@@ -91,6 +91,26 @@ def status(state):
 '''
 
 
+def _one_line(text) -> str:
+    """Text for a ``#`` comment: every line break becomes a space.
+
+    Step values, targets and descriptions come from people, AI output and ingested
+    requirements. A newline inside a comment would end it, and whatever followed would
+    run as code when the exported file is executed in someone's CI.
+    """
+    return " ".join(str(text).splitlines())
+
+
+def _docstring_text(text) -> str:
+    """Text that is safe inside a triple-quoted docstring.
+
+    Backslashes are doubled so they cannot form escapes or swallow the closing quotes,
+    and double quotes become single quotes so the text can never close the docstring
+    and continue as code.
+    """
+    return str(text).replace("\\", "\\\\").replace(chr(34), chr(39))
+
+
 def _py_value(value: str) -> str:
     """Python expression for a step value, replacing {{data.x}} and {{base_url}}."""
     if not isinstance(value, str):
@@ -134,7 +154,7 @@ def _locator(target: dict) -> str:
 
 def step_lines(step: dict) -> list[str]:
     action = step["action"]
-    comment = f"# {describe_step(step)}"
+    comment = f"# {_one_line(describe_step(step))}"
     if action == "goto":
         return [comment, f"goto(page, state, {_py_value(step['url'])})"]
     if action == "set_viewport":
@@ -223,7 +243,8 @@ def _assert_lines(step: dict) -> list[str]:
         ]
     if check == "load_time_under_ms":
         return [
-            f"# Load-time checks are measured by the Anvil engine; skipped in exported scripts (limit {expected} ms)"
+            "# Load-time checks are measured by the Anvil engine; skipped in exported scripts "
+            f"(limit {_one_line(expected)} ms)"
         ]
     loc = _locator(step["target"])
     mapping = {
@@ -257,9 +278,9 @@ def function_name(case) -> str:
 def case_function(case) -> str:
     lines = [
         f"def {function_name(case)}(session):",
-        f'    """{case.key}: {case.title.replace(chr(34), chr(39))}',
+        f'    """{_docstring_text(case.key)}: {_docstring_text(case.title)}',
         "",
-        f"    Expected: {case.expected_result.replace(chr(34), chr(39))}",
+        f"    Expected: {_docstring_text(case.expected_result)}",
         '    """',
         "    page, context, state = session",
     ]
@@ -271,9 +292,10 @@ def case_function(case) -> str:
 
 def export_plan(plan, cases, filename: str = "test_anvil_export.py") -> str:
     header = HEADER.format(
-        plan_title=plan.title.replace('"', "'"),
+        plan_title=_docstring_text(plan.title),
         exported=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
         base_url=plan.target_url,
+        base_url_doc=_docstring_text(plan.target_url),
         filename=filename,
         throttle=THROTTLE_PROFILES,
     )

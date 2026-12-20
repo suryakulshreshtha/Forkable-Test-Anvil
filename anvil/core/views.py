@@ -28,7 +28,8 @@ from anvil.core.forms import (
 from anvil.core.middleware import SESSION_KEY
 from anvil.core.models import ActivityLog, Job, Membership, Secret, SecretName, WorkspaceSettings
 from anvil.core.permissions import require_role
-from anvil.execution.models import CaseResult, Run
+from anvil.core.redirects import safe_next
+from anvil.execution.models import CaseResult, Run, is_test_problem, pass_rate
 from anvil.integrations.http import IntegrationError
 from anvil.planning.models import CaseStatus, TestCase, TestPlan
 
@@ -40,17 +41,16 @@ def dashboard(request):
     cases = TestCase.objects.filter(workspace=ws)
     status_counts = Counter(cases.values_list("status", flat=True))
 
-    latest: dict[int, str] = {}
-    for case_id, status in (
+    latest: dict[int, tuple[str, str]] = {}
+    for case_id, status, cause in (
         CaseResult.objects.filter(run__workspace=ws, case__status=CaseStatus.APPROVED)
         .order_by("case_id", "-created_at")
-        .values_list("case_id", "status")
+        .values_list("case_id", "status", "confirmed_cause")
     ):
-        latest.setdefault(case_id, status)
-    current = Counter(latest.values())
+        latest.setdefault(case_id, (status, cause))
+    current = Counter("test_problem" if is_test_problem(s, c) else s for s, c in latest.values())
     approved = status_counts.get(CaseStatus.APPROVED, 0)
-    decided = current.get("passed", 0) + current.get("failed", 0)
-    pass_rate = round(100 * current.get("passed", 0) / decided) if decided else None
+    rate = pass_rate(latest.values())
 
     year = date.today().year
     months = [date(year, m, 1) for m in range(1, 13)]
@@ -72,6 +72,7 @@ def dashboard(request):
         "results": {
             "Passed": current.get("passed", 0),
             "Failed": current.get("failed", 0),
+            "Test problem": current.get("test_problem", 0),
             "Blocked": current.get("blocked", 0),
             "Error": current.get("error", 0),
             "Not run yet": max(approved - sum(current.values()), 0),
@@ -83,7 +84,7 @@ def dashboard(request):
         "status_counts": {label: status_counts.get(value, 0) for value, label in CaseStatus.choices},
         "approved": approved,
         "run_count": Run.objects.filter(workspace=ws).count(),
-        "pass_rate": pass_rate,
+        "pass_rate": rate,
         "current": current,
         "recent_runs": Run.objects.filter(workspace=ws).select_related("plan")[:6],
         "recent_activity": ActivityLog.objects.filter(workspace=ws).select_related("user")[:8],
@@ -106,7 +107,7 @@ def switch_workspace(request):
     wanted = int(request.POST.get("workspace", "0") or 0)
     if any(ws.pk == wanted for ws in request.workspaces):
         request.session[SESSION_KEY] = wanted
-    return redirect(request.POST.get("next") or "dashboard")
+    return redirect(safe_next(request, "dashboard"))
 
 
 @require_role("viewer")
@@ -184,7 +185,7 @@ def save_secret(request):
         messages.success(request, f"{label} saved and encrypted.")
     else:
         messages.error(request, "The value must be at least 8 characters.")
-    return redirect(request.POST.get("next") or "settings")
+    return redirect(safe_next(request, "settings"))
 
 
 @require_role("admin")
@@ -265,16 +266,20 @@ def job_status(request, pk: int):
 def evidence(request, path: str):
     """Serve screenshots/traces only to members of the run's workspace."""
     parts = Path(path).parts
-    if len(parts) < 2 or not parts[0].startswith("run-"):
+    # ".." could climb out of this run's folder into another run's, which may belong
+    # to a different workspace, so it is never served.
+    if len(parts) < 2 or not parts[0].startswith("run-") or ".." in parts:
         raise Http404
     try:
         run_id = int(parts[0][4:])
     except ValueError as exc:
         raise Http404 from exc
     get_object_or_404(Run, pk=run_id, workspace=request.workspace)
-    root = (Path(settings.MEDIA_ROOT) / "evidence").resolve()
-    file_path = (root / path).resolve()
-    if root not in file_path.parents or not file_path.is_file():
+    # The file must sit inside the folder of the run that was just checked, even after
+    # symlinks are resolved, not merely somewhere under the evidence root.
+    run_root = (Path(settings.MEDIA_ROOT) / "evidence" / f"run-{run_id}").resolve()
+    file_path = (run_root / Path(*parts[1:])).resolve()
+    if run_root not in file_path.parents or not file_path.is_file():
         raise Http404
     content_type = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
     as_download = file_path.suffix in {".zip", ".webm"}

@@ -6,7 +6,7 @@
     <div class="stat"><span class="stat-label">✅ Passed</span><span class="stat-value">{{ run.totals.passed|default:0 }}</span></div>
     <div class="stat"><span class="stat-label">❌ Failed</span><span class="stat-value">{{ run.totals.failed|default:0 }}</span></div>
     <div class="stat"><span class="stat-label">⛔ Blocked / ⚠️ Error</span><span class="stat-value">{{ run.totals.blocked|default:0 }} / {{ run.totals.error|default:0 }}</span>
-      <span class="stat-sub">{% if pass_rate is not None %}pass rate {{ pass_rate }}% (blocked excluded){% endif %}</span></div>
+      <span class="stat-sub">{% if pass_rate is not None %}pass rate {{ pass_rate }}% (blocked and confirmed test problems excluded){% endif %}</span></div>
   </div>
   {% if run.error %}<div class="msg msg-error"><strong>The run could not complete:</strong> {{ run.error }}</div>{% endif %}
   {% if live and not worker_alive %}<div class="msg msg-warning">⚠️ No worker is running, so this run will wait. Start one with <code>python manage.py anvil_worker</code>.</div>{% endif %}

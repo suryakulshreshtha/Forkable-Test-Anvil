@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/suryakulshreshtha/Forkable-Test-Anvil/actions/workflows/ci.yml"><img src="https://github.com/suryakulshreshtha/Forkable-Test-Anvil/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <a href="docs/testing.md#-coverage"><img src="https://img.shields.io/badge/coverage-72%25-yellow" alt="Test coverage: 72%"></a>
+  <a href="docs/testing.md#-coverage"><img src="https://img.shields.io/badge/coverage-73%25-yellow" alt="Test coverage: 73%"></a>
 </p>
 
 > The coverage badge is a static image, not a live number from CI — it is the measurement
@@ -24,7 +24,7 @@ Point it at a website and your requirements (typed text, PDF, Word, Excel, Jira 
 
 | Step | What happens | Where |
 |---|---|---|
-| 📥 **Plan** | Pull requirements from pasted text, `.pdf` `.docx` `.xlsx` `.csv` `.md` `.txt` files, Jira issues/boards/sprints/JQL or Azure DevOps work items/queries | New plan |
+| 📥 **Plan** | Pull requirements from pasted text, `.pdf` `.docx` `.xlsx` `.csv` `.md` `.txt` files, Jira issues/epics/boards/sprints/filters/JQL or Azure DevOps work items/queries | New plan |
 | 🧠 **Generate** | Built-in rules (offline, no account) or an approved AI model writes test cases. The live page is opened first so element names are real | Plan page |
 | 🧹 **Review** | Every case is checked by 10 quality rules. Cases that cannot pass honestly are blocked from approval. Unknowns become questions, not guesses | Case editor |
 | ▶️ **Execute** | Approved cases run in Chromium with Playwright: real assertions, no fixed sleeps, a fresh browser context per case, safe host allow-list | Runs |
@@ -49,7 +49,7 @@ Generated tests often fail in quiet ways: a "status 200" test that never checks 
 | Database | SQLite out of the box, PostgreSQL for teams |
 | Background jobs | Built-in database queue + `anvil_worker` command (no Redis needed) |
 | Secrets | Fernet encryption from `cryptography` (PyCA) |
-| AI (optional) | OpenAI, Anthropic, Azure OpenAI, or Groq (approved models only), over plain HTTPS |
+| AI (optional) | OpenAI, Anthropic, Azure OpenAI (Microsoft Foundry), or Groq (approved models only), over plain HTTPS |
 
 Every dependency, its publisher and why it is here is listed in [SUPPLY-CHAIN.md](SUPPLY-CHAIN.md). A CI check fails the build if a denied or unreviewed package appears. Models and libraries from China-based companies are blocked by policy.
 

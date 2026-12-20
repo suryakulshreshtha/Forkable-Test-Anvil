@@ -9,7 +9,7 @@ Anvil works **without any AI**: the built-in rules generator reads the live page
 | 🧱 Built-in rules (default) | nothing | Page health, 404 handling, console errors, phone layout, slow network, HTTPS, sign-in forms, one traceable case per acceptance criterion | No |
 | 🟢 OpenAI | API key | Rich cases from long requirements | Yes, to OpenAI |
 | 🟠 Anthropic | API key | Rich cases from long requirements | Yes, to Anthropic |
-| 🔷 Azure OpenAI | Azure resource, deployment, key | Companies that keep AI traffic inside their Azure tenant | Yes, to your Azure OpenAI resource |
+| 🔷 Azure OpenAI (Microsoft Foundry) | Azure resource, deployment, key | Companies that keep AI traffic inside their Azure tenant; also the choice for teams that asked for "Copilot" (see below) | Yes, to your Azure OpenAI resource |
 | ⚡ Groq | API key | Fast responses; **approved models only** | Yes, to Groq |
 
 > 🔐 Before sending client requirements to any provider, check your contract and your company's data rules. The built-in rules generator is the safe default when in doubt.
@@ -56,7 +56,7 @@ Blocked for **every** provider, including hosts that serve third-party models, b
 
 Trying to save one shows the reason in Settings (see the [user guide](user-guide.md)). The same check runs again right before every API call.
 
-> ℹ️ "Copilot" is not offered as a provider: it is not clear which API that would mean (GitHub Models, Azure OpenAI or another) or whether its terms allow this use. If you need it, confirm the API first and add a provider class in `anvil/ai/providers.py`.
+> ℹ️ **"Copilot" means Azure OpenAI here.** The earlier prototype offered a "Copilot" provider. The API that name pointed to, GitHub Models, was [retired by GitHub on 30 July 2026](https://github.blog/changelog/2026-07-30-github-models-is-now-retired/): its inference API, model catalog and bring-your-own-key access stopped working for every customer, and GitHub points to Microsoft Foundry instead. So choose **Azure OpenAI (Microsoft Foundry)** in Settings. GitHub Copilot itself has an SDK, but whether its terms allow a server app like this one to use it has not been checked, so it is not offered.
 
 ## 🧠 How generation works
 

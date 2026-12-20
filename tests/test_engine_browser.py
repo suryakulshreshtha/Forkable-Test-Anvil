@@ -109,3 +109,25 @@ def test_probe_returns_an_accessibility_snapshot(demo_site, tmp_path, channel):
         page = engine.probe(demo_site + "/login")
     assert page["status"] == 200
     assert 'textbox "Password"' in page["snapshot"] and 'button "Sign in"' in page["snapshot"]
+
+
+SIGN_IN = [
+    {"action": "goto", "url": "/login"},
+    {"action": "fill", "target": {"by": "label", "value": "Username"}, "value": "{{data.username}}"},
+    {"action": "fill", "target": {"by": "label", "value": "Password"}, "value": "{{data.password}}"},
+    {"action": "click", "target": {"by": "role", "role": "button", "name": "Sign in"}},
+    {"action": "assert", "check": "url_contains", "expected": "/products"},
+]
+PRODUCTS_WITHOUT_SIGNING_IN = [
+    {"action": "goto", "url": "/products"},
+    {"action": "assert", "check": "url_contains", "expected": "/products"},
+]
+
+
+@pytest.mark.parametrize("keep_session, expected", [(False, "failed"), (True, "passed")])
+def test_keep_session_carries_the_sign_in_to_the_next_case(demo_site, tmp_path, channel, keep_session, expected):
+    with Engine(options(demo_site, tmp_path, channel, keep_session=keep_session)) as engine:
+        first = engine.run_case(CaseSpec("TC-A", "Sign in", SIGN_IN, DATA, {"password"}))
+        second = engine.run_case(CaseSpec("TC-B", "Products", PRODUCTS_WITHOUT_SIGNING_IN, DATA, set()))
+    assert first.status == "passed", first.message
+    assert second.status == expected, second.message

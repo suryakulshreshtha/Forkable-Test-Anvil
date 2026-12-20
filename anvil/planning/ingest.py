@@ -78,14 +78,24 @@ def _xlsx_text(data: bytes) -> str:
 
 
 def fetch_jira_requirements(workspace, reference: str) -> list[tuple[str, str, str]]:
-    """Return ``[(reference, title, text), ...]`` for a Jira issue, board, sprint or JQL."""
+    """Return ``[(reference, title, text), ...]`` for a Jira issue, epic, board, sprint, filter or JQL.
+
+    An epic brings its child issues with it, because the acceptance criteria usually
+    live on the stories, not on the epic itself.
+    """
     from anvil.core.urlnorm import parse_jira_reference
     from anvil.integrations.jira import client_for_workspace
 
     client = client_for_workspace(workspace)
     ref = parse_jira_reference(reference)
     if ref["kind"] == "issue":
-        issues = [client.get_issue(ref["key"])]
+        issue = client.get_issue(ref["key"])
+        issues = [issue]
+        if issue.issue_type.lower() == "epic":
+            # "parent" covers epic children in team-managed and company-managed projects.
+            issues += [child for child in client.search(f"parent = {issue.key} ORDER BY key") if child.key != issue.key]
+    elif ref["kind"] == "filter":
+        issues = client.search(f"filter = {int(ref['id'])}")
     elif ref["kind"] == "board":
         issues = client.board_issues(ref["id"])
     elif ref["kind"] == "sprint":

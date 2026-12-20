@@ -7,6 +7,7 @@ from anvil.core.urlnorm import (
     URLValidationError,
     normalize_ado_org_url,
     normalize_jira_base_url,
+    normalize_target_url,
     parse_ado_reference,
     parse_jira_reference,
 )
@@ -42,6 +43,12 @@ def test_ado_org_url_keeps_only_the_organization():
             {"kind": "issue", "key": "KAN-9"},
         ),
         ("project = KAN", {"kind": "jql", "jql": "project = KAN"}),
+        ("https://x.atlassian.net/issues/?filter=10001", {"kind": "filter", "id": 10001}),
+        (
+            "https://x.atlassian.net/jira/software/c/projects/KAN/issues?jql=project%20%3D%20KAN&filter=10001",
+            {"kind": "jql", "jql": "project = KAN"},
+        ),
+        ("https://x.atlassian.net/browse/KAN-5", {"kind": "issue", "key": "KAN-5"}),
     ],
 )
 def test_jira_reference_parsing(text, expected):
@@ -87,3 +94,21 @@ def test_secrets_are_masked_in_logs():
     line = "Authorization: Basic dXNlcjp0b2tlbg== api_key=sk-abcdefghijk password: hunter22"
     masked = mask_secrets(line)
     assert "dXNlcjp0b2tlbg" not in masked and "sk-abcdefghijk" not in masked and "hunter22" not in masked
+
+
+@pytest.mark.parametrize(
+    "url", ['http://shop.test/"""', "http://shop.test/a b", "http://shop.test/<x>", "http://shop.test/a\\b"]
+)
+def test_target_url_with_characters_no_url_contains_is_refused(url):
+    with pytest.raises(URLValidationError):
+        normalize_target_url(url)
+
+
+def test_ordinary_target_urls_are_still_accepted():
+    assert normalize_target_url("127.0.0.1:8765") == "http://127.0.0.1:8765"
+    assert normalize_target_url("https://staging.example.com/app/") == "https://staging.example.com/app"
+
+
+def test_a_jira_filter_link_without_a_number_is_explained():
+    with pytest.raises(URLValidationError, match="filter number"):
+        parse_jira_reference("https://x.atlassian.net/issues/?filter=allissues")

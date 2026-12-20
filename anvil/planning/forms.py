@@ -49,7 +49,7 @@ class PlanCreateForm(forms.Form):
         help_text="PDF, Word (.docx), Excel (.xlsx), CSV, Markdown or text",
     )
     jira_refs = forms.CharField(
-        label="Jira issues, boards, sprints or JQL (one per line)",
+        label="Jira issues, epics, boards, sprints, filters or JQL (one per line)",
         required=False,
         widget=forms.Textarea(attrs={"rows": 2, "placeholder": "KAN-12\nproject = KAN AND sprint in openSprints()"}),
     )

@@ -72,6 +72,7 @@ same way:
 | Variable | Compose default | Notes |
 |---|---|---|
 | `DJANGO_DEBUG` | `true` | Set `false` once you're done trying it out; see [docs/deployment.md](deployment.md) for what else that checklist asks for (HTTPS, a real WSGI server, etc.) — this compose file is for trying Anvil out, not for exposing it on the internet as-is |
+| `ANVIL_BIND` | `127.0.0.1` | Which address the app (port 8000) and demo shop (port 8765) are published on. The default keeps them on this computer only, because the stack starts with debug pages on. Set `0.0.0.0` to reach them from other machines, after following [docs/deployment.md](deployment.md) |
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost` | Add your host name if you access it some other way |
 | `DATABASE_URL` | `sqlite:////data/anvil.sqlite3` | Four slashes: an absolute path inside the `anvil-data` volume. Point this at a PostgreSQL server instead for a team (see [docs/configuration.md](configuration.md#-using-postgresql-for-teams)); `requirements-postgres.txt` is already installed in the image |
 | `ANVIL_ADMIN_USERNAME` | `admin` | Only used the first time the `migrate` job creates the account |

@@ -5,8 +5,8 @@
 <div class="page-head">
   <div><p class="crumbs"><a href="{% url 'run_list' %}">Runs</a> / <a href="{{ run.plan.get_absolute_url }}">{{ run.plan.title }}</a> /</p>
     <h1>▶️ Run #{{ run.pk }}</h1>
-    <p class="muted">🎯 <code>{{ run.base_url }}</code> · browser {{ run.browser_channel|default:"Chromium" }}{% if not run.headless %} (visible){% endif %} · started by {{ run.created_by.username|default:"—" }}</p></div>
-  {% if can_edit and not live %}<form method="post" action="{% url 'run_plan' run.plan.pk %}">{% csrf_token %}<button class="btn">🔁 Run again</button></form>{% endif %}
+    <p class="muted">🎯 <code>{{ run.base_url }}</code> · browser {{ run.browser_channel|default:"Chromium" }}{% if not run.headless %} (visible){% endif %}{% if run.keep_session %} · session kept between cases{% endif %}{% if run.case_keys %} · only {{ run.case_keys|join:", " }}{% endif %} · started by {{ run.created_by.username|default:"—" }}</p></div>
+  {% if can_edit and not live %}<form method="post" action="{% url 'run_plan' run.plan.pk %}">{% csrf_token %}{% if rerun_case %}<input type="hidden" name="case" value="{{ rerun_case }}">{% endif %}{% if not run.headless %}<input type="hidden" name="headed" value="1">{% endif %}{% if run.keep_session %}<input type="hidden" name="keep_session" value="1">{% endif %}<button class="btn">🔁 Run again</button></form>{% endif %}
 </div>
 {% include "execution/partials/run_progress.html" %}
 {% endblock %}

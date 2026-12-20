@@ -2,6 +2,30 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- ▶️ Run one approved case on its own from the plan page or the case editor; "Run again" repeats the same scope.
+- 🍪 *keep session* on a run hands cookies and local storage from one case to the next, so a case can start signed in. Off by default.
+- 🔑 *Keep me signed in* on the sign-in page (`ANVIL_REMEMBER_ME_DAYS`, default 14); without it the session ends with the browser. The light/dark switch is on the sign-in page too.
+- 🔷 The Azure OpenAI provider is labelled *Azure OpenAI (Microsoft Foundry)* and documented as the "Copilot" choice, because GitHub retired GitHub Models on 30 July 2026.
+- 🎫 Jira saved-filter links (`...?filter=10001`), and epics bring their child issues.
+
+### Security
+
+- 🐍 The pytest export can no longer run code hidden in case text. A target URL containing `"""`, or a step value, target or description containing a line break, could close the file's docstring or a `# step` comment and run as Python in whoever's CI executed the export. Comments now stay on one line, docstring text is escaped, and target URLs with quotes, spaces, `<>` or backslashes are refused.
+- 🧾 Evidence links can no longer climb from your own run's folder into another run's (`run-1/../run-2/...`), which could belong to another workspace.
+- ↪️ Forms that return you to the page you came from only follow addresses on this site, so a crafted form cannot redirect a signed-in user elsewhere.
+- 🔒 Repeated failed sign-ins pause sign-in for 15 minutes (`ANVIL_LOGIN_MAX_FAILURES`, `ANVIL_LOGIN_LOCKOUT_MINUTES`).
+- 🛡️ A Content Security Policy allows scripts only from this server; the two inline scripts became files (`ANVIL_CSP=false` turns it off).
+- 🐳 `docker compose` now publishes ports 8000 and 8765 on this computer only (`ANVIL_BIND`, default `127.0.0.1`), because the stack starts with debug pages on.
+
+### Changed
+
+- 📊 Pass rates leave out failures a person confirmed as test, data or environment problems; the dashboard shows them as *Test problem*. The donut's Error colour now follows dark mode.
+- ⚙️ CI: every action is pinned to a commit SHA, checkouts no longer keep the token on disk, every job has a time limit, and a new zizmor job fails the build on unpinned actions or other workflow security problems.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

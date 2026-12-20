@@ -34,8 +34,12 @@ services:
     environment: *anvil-env
     volumes:
       - anvil-data:/data
+    # Published on this computer only by default: the stack starts with DJANGO_DEBUG=true,
+    # whose error pages show settings and code to anyone who can reach the port. To
+    # open it to your network on purpose, set ANVIL_BIND=0.0.0.0 after reading
+    # docs/deployment.md (turn DEBUG off and put HTTPS in front first).
     ports:
-      - "8000:8000"
+      - "${ANVIL_BIND:-127.0.0.1}:8000:8000"
     restart: unless-stopped
 
   worker:
@@ -58,7 +62,7 @@ services:
     command: ["demo", "--bugs"]
     profiles: ["demo"]
     ports:
-      - "8765:8765"
+      - "${ANVIL_BIND:-127.0.0.1}:8765:8765"
     restart: unless-stopped
 
 volumes:

@@ -27,14 +27,14 @@
     <span class="stat-sub">{{ status_counts|get_item:"Draft (needs review)" }} drafts to review</span></div>
   <div class="stat"><span class="stat-label">Pass rate (approved cases)</span>
     <span class="stat-value">{% if pass_rate is not None %}{{ pass_rate }}%{% else %}—{% endif %}</span>
-    <span class="stat-sub">latest result per case · blocked excluded</span></div>
+    <span class="stat-sub">latest result per case · blocked and confirmed test problems excluded</span></div>
 </div>
 
 <div class="grid-2">
   <section class="card">
     <h2>Current state of approved cases</h2>
     <div class="chart-box"><canvas id="resultsChart" aria-label="Latest results of approved cases" role="img"></canvas></div>
-    <p class="muted small">Blocked cases (missing data or manual steps) are counted separately and never as failures.</p>
+    <p class="muted small">Blocked cases (missing data or manual steps), and failures a person confirmed as test, data or environment problems, are shown separately and never count as failures.</p>
   </section>
   <section class="card">
     <h2>Plans and cases created in {{ year }}</h2>

@@ -221,3 +221,108 @@ def test_evidence_of_another_workspace_is_not_served(client_for, workspace):
     run = Run.objects.create(workspace=other, plan=other_plan, base_url="http://x.test")
     response = client_for("admin").get(reverse("evidence", args=[f"run-{run.pk}/TC-001/failure.png"]))
     assert response.status_code == 404
+
+
+def test_evidence_path_cannot_climb_into_another_workspaces_run(client_for, workspace, settings, tmp_path):
+    from anvil.core.models import Workspace, WorkspaceSettings
+    from anvil.execution.models import Run
+
+    settings.MEDIA_ROOT = tmp_path
+    mine_plan = TestPlan.objects.create(workspace=workspace, title="Mine", target_url="http://mine.test")
+    mine = Run.objects.create(workspace=workspace, plan=mine_plan, base_url="http://mine.test")
+    other = Workspace.objects.create(name="Other", slug="other")
+    WorkspaceSettings.objects.create(workspace=other)
+    other_plan = TestPlan.objects.create(workspace=other, title="X", target_url="http://x.test")
+    theirs = Run.objects.create(workspace=other, plan=other_plan, base_url="http://x.test")
+    for run in (mine, theirs):
+        folder = tmp_path / "evidence" / f"run-{run.pk}" / "TC-001"
+        folder.mkdir(parents=True)
+        (folder / "failure.png").write_bytes(b"\x89PNG secret of run %d" % run.pk)
+
+    client = client_for("admin")
+    assert client.get(f"/evidence/run-{mine.pk}/TC-001/failure.png").status_code == 200
+    for sneaky in (
+        f"/evidence/run-{mine.pk}/../run-{theirs.pk}/TC-001/failure.png",
+        f"/evidence/run-{mine.pk}/%2E%2E/run-{theirs.pk}/TC-001/failure.png",
+        f"/evidence/run-{mine.pk}/TC-001/../../run-{theirs.pk}/TC-001/failure.png",
+    ):
+        response = client.get(sneaky)
+        assert response.status_code == 404, sneaky
+
+
+@pytest.mark.parametrize("next_url", ["https://evil.example/phish", "//evil.example/phish", "javascript:alert(1)"])
+def test_forms_never_redirect_off_site(client_for, workspace, next_url):
+    client = client_for("viewer")
+    response = client.post(reverse("switch_workspace"), {"workspace": workspace.pk, "next": next_url})
+    assert response.status_code == 302 and response["Location"] == reverse("dashboard")
+
+
+def test_forms_still_return_to_a_page_on_this_site(client_for, workspace):
+    response = client_for("viewer").post(reverse("switch_workspace"), {"workspace": workspace.pk, "next": "/runs/"})
+    assert response.status_code == 302 and response["Location"] == "/runs/"
+
+
+def test_one_approved_case_can_run_on_its_own_with_its_session_kept(client_for, plan, case):
+    from anvil.execution.models import Run
+
+    other = TestCase.objects.create(plan=plan, workspace=plan.workspace, key="TC-002", title="Other", steps=case.steps)
+    TestCase.objects.filter(pk__in=[case.pk, other.pk]).update(status=CaseStatus.APPROVED)
+    client = client_for("engineer")
+    response = client.post(reverse("run_plan", args=[plan.pk]), {"case": case.pk, "keep_session": "1"})
+    run = Run.objects.get()
+    assert response.status_code == 302 and response["Location"] == run.get_absolute_url()
+    assert run.case_keys == ["TC-001"] and run.keep_session is True
+    Run.objects.filter(pk=run.pk).update(status="finished")  # "Run again" shows once the run is over
+    page = client.get(run.get_absolute_url()).content.decode()
+    assert "only TC-001" in page and f'name="case" value="{case.pk}"' in page  # "Run again" repeats just this case
+
+
+def test_a_case_that_is_not_approved_cannot_run_on_its_own(client_for, plan, case):
+    from anvil.execution.models import Run
+
+    response = client_for("engineer").post(reverse("run_plan", args=[plan.pk]), {"case": case.pk})
+    assert response.status_code == 302 and not Run.objects.exists()
+
+
+def test_a_full_run_still_covers_every_approved_case(client_for, plan, case):
+    from anvil.execution.models import Run
+
+    TestCase.objects.filter(pk=case.pk).update(status=CaseStatus.APPROVED)
+    client_for("engineer").post(reverse("run_plan", args=[plan.pk]))
+    run = Run.objects.get()
+    assert run.case_keys == [] and run.keep_session is False
+
+
+def test_pass_rate_leaves_out_failures_confirmed_as_test_problems(client_for, plan, case):
+    from anvil.execution.models import CaseResult, Cause, Run, pass_rate
+
+    other = TestCase.objects.create(plan=plan, workspace=plan.workspace, key="TC-002", title="Other", steps=case.steps)
+    TestCase.objects.filter(pk__in=[case.pk, other.pk]).update(status=CaseStatus.APPROVED)
+    run = Run.objects.create(workspace=plan.workspace, plan=plan, base_url=plan.target_url, status="finished")
+    CaseResult.objects.create(run=run, case=case, status="passed")
+    bad_test = CaseResult.objects.create(run=run, case=other, status="failed")
+
+    assert client_for("viewer").get(reverse("dashboard")).context["pass_rate"] == 50  # unreviewed failure counts
+    bad_test.confirmed_cause = Cause.TEST_ISSUE
+    bad_test.save()
+    dashboard = client_for("viewer").get(reverse("dashboard"))
+    assert dashboard.context["pass_rate"] == 100
+    assert dashboard.context["chart"]["results"]["Test problem"] == 1
+    assert client_for("viewer").get(run.get_absolute_url()).context["pass_rate"] == 100
+    assert pass_rate([("failed", Cause.PRODUCT_BUG), ("passed", "")]) == 50
+    assert pass_rate([("blocked", ""), ("error", "")]) is None
+
+
+def test_pages_send_a_content_security_policy_without_inline_scripts(client_for):
+    response = client_for("viewer").get(reverse("dashboard"))
+    policy = response["Content-Security-Policy"]
+    assert "script-src 'self'" in policy and "'unsafe-inline'" not in policy.split("script-src")[1].split(";")[0]
+    assert "frame-ancestors 'none'" in policy and "object-src 'none'" in policy
+    html = response.content.decode()
+    assert " onchange=" not in html and " onclick=" not in html
+    assert "<script>" not in html  # every script is a file; the chart data block is JSON, not code
+
+
+def test_settings_offer_azure_openai_as_the_microsoft_foundry_option(client_for):
+    page = client_for("admin").get(reverse("settings")).content.decode()
+    assert "Azure OpenAI (Microsoft Foundry)" in page

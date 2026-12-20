@@ -12,13 +12,36 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Every action is pinned to a full commit SHA, with its version in a trailing comment.
+# A tag such as @v7 can be moved to other code by whoever controls the action's repo;
+# a SHA cannot. Dependabot (.github/dependabot.yml) bumps the SHA and the comment
+# together. The workflow-security job below fails the build if an unpinned action
+# is added.
+
 jobs:
+  workflow-security:
+    name: Workflow security (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Static analysis of the workflows themselves: unpinned actions, credentials left
+      # in the checkout, template injection and over-broad token permissions.
+      # Pinned version; listed in SUPPLY-CHAIN.md under CI-only tools.
+      - name: zizmor
+        run: pipx run zizmor==1.33.1 --offline --format=github .github/workflows
+
   lint:
     name: Lint and supply-chain check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
           cache: pip
@@ -56,14 +79,19 @@ jobs:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
     needs: lint
     runs-on: ${{ matrix.os }}
+    # Real-browser tests on macOS and Windows runners are the slowest part; a hung
+    # browser must not hold a runner for GitHub's default of 6 hours.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -100,8 +128,11 @@ jobs:
   docker:
     name: Docker build and smoke test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build the image
         run: |
           set -o pipefail

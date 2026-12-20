@@ -121,7 +121,9 @@ The banner and social card are artwork and are left alone.
 |---|---|
 | `python scripts/take_screenshots.py` | `python scripts\take_screenshots.py` |
 
-Add `--out some/folder` to save them elsewhere and compare before replacing. The script is left
+Add `--out some/folder` to save them elsewhere and compare before replacing. Only commit the screens that
+really changed, so the history shows what moved. The committed images are reduced to 256 colours
+(as the first ones were) to keep the repository small; any PNG optimiser does this. The script is left
 out of the coverage measurement, because it needs a running app and browser.
 
 ## 🤖 Continuous integration

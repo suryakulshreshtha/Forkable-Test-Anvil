@@ -49,7 +49,7 @@ Generated tests often fail in quiet ways: a "status 200" test that never checks 
 | Database | SQLite out of the box, PostgreSQL for teams |
 | Background jobs | Built-in database queue + `anvil_worker` command (no Redis needed) |
 | Secrets | Fernet encryption from `cryptography` (PyCA) |
-| AI (optional) | OpenAI, Anthropic, Azure OpenAI, or Groq (approved models only), over plain HTTPS |
+| AI (optional) | OpenAI, Anthropic, Azure OpenAI (Microsoft Foundry), or Groq (approved models only), over plain HTTPS |
 
 Every dependency, its publisher and why it is here is listed in [SUPPLY-CHAIN.md](SUPPLY-CHAIN.md). A CI check fails the build if a denied or unreviewed package appears. Models and libraries from China-based companies are blocked by policy.
 

@@ -321,3 +321,8 @@ def test_pages_send_a_content_security_policy_without_inline_scripts(client_for)
     html = response.content.decode()
     assert " onchange=" not in html and " onclick=" not in html
     assert "<script>" not in html  # every script is a file; the chart data block is JSON, not code
+
+
+def test_settings_offer_azure_openai_as_the_microsoft_foundry_option(client_for):
+    page = client_for("admin").get(reverse("settings")).content.decode()
+    assert "Azure OpenAI (Microsoft Foundry)" in page

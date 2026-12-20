@@ -9,6 +9,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - ▶️ Run one approved case on its own from the plan page or the case editor; "Run again" repeats the same scope.
 - 🍪 *keep session* on a run hands cookies and local storage from one case to the next, so a case can start signed in. Off by default.
 - 🔑 *Keep me signed in* on the sign-in page (`ANVIL_REMEMBER_ME_DAYS`, default 14); without it the session ends with the browser. The light/dark switch is on the sign-in page too.
+- 🔷 The Azure OpenAI provider is labelled *Azure OpenAI (Microsoft Foundry)* and documented as the "Copilot" choice, because GitHub retired GitHub Models on 30 July 2026.
 - 🎫 Jira saved-filter links (`...?filter=10001`), and epics bring their child issues.
 
 ### Security

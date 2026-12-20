@@ -51,7 +51,10 @@ class AIProvider(models.TextChoices):
     RULES = "rules", "Built-in rules (no AI, works offline)"
     OPENAI = "openai", "OpenAI"
     ANTHROPIC = "anthropic", "Anthropic"
-    AZURE_OPENAI = "azure_openai", "Azure OpenAI"
+    # Also the "Copilot" choice from the earlier prototype: GitHub Models, the API that name
+    # pointed to, was retired by GitHub on 30 July 2026, and GitHub sends people to Microsoft
+    # Foundry, where Azure OpenAI deployments live. See docs/ai-providers.md.
+    AZURE_OPENAI = "azure_openai", "Azure OpenAI (Microsoft Foundry)"
     GROQ = "groq", "Groq (approved models only)"
 
 

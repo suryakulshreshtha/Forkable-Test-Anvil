@@ -110,6 +110,20 @@ for a one-off local check only, typed in the same terminal command you run the t
 the variables for the one integration you are checking, and close the terminal (or unset them)
 afterwards.
 
+## 📸 Retaking the documentation screenshots
+
+`docs/images` is made by `scripts/take_screenshots.py`. It starts a throwaway copy of the app,
+worker and demo shop (planted bugs on, port 8765) in a temporary folder, walks the user guide in
+Chromium with demo data only, and saves every screen at 1366 px wide (the phone view at 390 px).
+The banner and social card are artwork and are left alone.
+
+| 🍎 macOS | 🪟 Windows |
+|---|---|
+| `python scripts/take_screenshots.py` | `python scripts\take_screenshots.py` |
+
+Add `--out some/folder` to save them elsewhere and compare before replacing. The script is left
+out of the coverage measurement, because it needs a running app and browser.
+
 ## 🤖 Continuous integration
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request:

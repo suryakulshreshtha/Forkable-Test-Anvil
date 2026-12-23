@@ -84,6 +84,15 @@ docker compose build          # after changing requirements.txt or the code
 docker compose up --build     # build then start
 ```
 
+`docker compose ps` shows the `web` container as healthy once its login page answers.
+
+Each version tag (`v0.2.0` and later) also publishes the image to the GitHub Container
+Registry, through `.github/workflows/publish-image.yml`:
+
+```bash
+docker pull ghcr.io/suryakulshreshtha/forkable-test-anvil:v0.2.0
+```
+
 ## ❗ Troubleshooting
 
 | Symptom | Likely cause |

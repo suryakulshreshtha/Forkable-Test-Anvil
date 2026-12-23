@@ -1,0 +1,39 @@
+name: Publish image
+
+# Pushes the Docker image to the GitHub Container Registry when you push a version
+# tag, so people can `docker pull ghcr.io/suryakulshreshtha/forkable-test-anvil:v0.2.0`
+# instead of building it. CI's docker job already builds and smoke-tests every push.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and push to ghcr.io
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # to push the image, and only in this job
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build, tag and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$image:$TAG" -t "$image:latest" .
+          docker push "$image:$TAG"
+          docker push "$image:latest"

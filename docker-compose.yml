@@ -40,6 +40,15 @@ services:
     # docs/deployment.md (turn DEBUG off and put HTTPS in front first).
     ports:
       - "${ANVIL_BIND:-127.0.0.1}:8000:8000"
+    # `docker compose ps` shows the web container healthy once the login page answers.
+    # Only this service serves HTTP, so the check lives here rather than in the image
+    # (the worker runs the same image and would otherwise always look unhealthy).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     restart: unless-stopped
 
   worker:

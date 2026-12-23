@@ -5,7 +5,37 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      pip-minor-and-patch:
+        update-types: ["minor", "patch"]
+    cooldown:
+      default-days: 7
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7
+
+  # The base image in the Dockerfile. Its Playwright tag must match the pinned
+  # playwright package; the Docker CI job fails a PR that bumps only one of them.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+
+  # The pinned workflow linters (.github/workflow-lint/requirements.txt).
+  - package-ecosystem: "pip"
+    directory: "/.github/workflow-lint"
+    schedule:
+      interval: "monthly"
+    groups:
+      workflow-linters:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7
